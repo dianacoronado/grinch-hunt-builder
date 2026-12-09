@@ -4,7 +4,7 @@ A one-page web tool that lets JingleFest volunteers update the Grinch Scavenger 
 (stop names, hours, pictures, event times, instructions) and download a print-ready PDF for Staples.
 It is a single self-contained HTML file: no server, no database, no login.
 
-**Live site:** _add the URL here after the first deploy_
+**Live site:** https://dianacoronado.github.io/grinch-hunt-builder/
 
 ## Repository layout
 
