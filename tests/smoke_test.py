@@ -90,6 +90,10 @@ async def main() -> int:
             r = await page.evaluate("s => parseHours(s)", raw)
             check(r is None or r.get("bad"), f"hours '{raw}' is not read as a time, got {r}")
 
+        for raw, text in {"10-4": "10 AM–4 PM", "1:00–8:00 PM": "1–8 PM", "1:30-6:30": "1:30–6:30 PM", "10:00 AM–4:00 PM": "10 AM–4 PM"}.items():
+            r = await page.evaluate("s => parseHours(s, true)", raw)
+            check(r and r.get("text") == text, f"stop hours '{raw}' -> {text}, got {r}")
+
         # 7. old saved file with old-style hours
         old = {"version": 1, "eventLine": "Old", "texts": {"turnIn": "2:00-5:30"}, "stops": [{"name": "Old Stop", "hours": "1:00–8:00"}]}
         await page.evaluate("o => { data = sanitize(o); buildForm(); buildWords(); render(); }", old)
@@ -114,7 +118,7 @@ async def main() -> int:
         check("I guessed" in await g.inner_text(".stop:nth-child(2) .hnote"), "'1-6' asks 'I guessed...'")
         check(await g.input_value("#hours1") == "1-6", "text is not changed silently")
         await g.click(".stop:nth-child(2) .hnote button")
-        check(await g.input_value("#hours1") == "1:00–6:00 PM", "Yes, use that fills the standard form")
+        check(await g.input_value("#hours1") == "1–6 PM", "Yes, use that fills the standard form")
         await g.click("#next")
         await g.fill("#hours2", "soon")
         await g.click("#skip")
@@ -123,7 +127,7 @@ async def main() -> int:
         check("Stop 3" in await g.inner_text("#checklist"), "check screen lists stop 3's unreadable hours")
         await g.click("#checklist button")
         check(await g.is_visible("#hours2"), "Fix button jumps to the stop")
-        await g.fill("#hours2", "1:00-8:00 PM")
+        await g.fill("#hours2", "1-8 PM")
         await g.evaluate("go(12)")
         check("Everything fits" in await g.inner_text("#checklist"), "check screen is clear once fixed")
         check(not gerrs, "no script errors (guided)" + (f": {gerrs}" if gerrs else ""))

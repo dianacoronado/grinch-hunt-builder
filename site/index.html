@@ -219,16 +219,16 @@ const DEFAULTS = {
     eventDay: '', eventHours: '', turnIn: '2:00–5:30 PM'
   },
   stops: [
-    {name:'Wickham & Willoughby', hours:'1:00–8:00 PM', icon:'book',   x:965,  y:275,  left:false},
-    {name:'Mirabelle Farm',       hours:'1:00–8:00 PM', icon:'gift',   x:578,  y:585,  left:false},
-    {name:'Farmhouse Cafe',       hours:'3:30–8:00 PM', icon:'cup',    x:362,  y:860,  left:false},
+    {name:'Wickham & Willoughby', hours:'1–8 PM', icon:'book',   x:965,  y:275,  left:false},
+    {name:'Mirabelle Farm',       hours:'1–8 PM', icon:'gift',   x:578,  y:585,  left:false},
+    {name:'Farmhouse Cafe',       hours:'3:30–8 PM', icon:'cup',    x:362,  y:860,  left:false},
     {name:'Gingerbread Houses',   hours:'1:30–6:30 PM', icon:'ginger', x:1110, y:1030, left:true},
-    {name:'Dip Cook-Off',         hours:'4:00–6:00 PM', icon:'bowl',   x:1236, y:1035, left:false},
-    {name:'Photos with Santa',    hours:'4:00–5:30 PM', icon:'hat',    x:1228, y:812,  left:false},
+    {name:'Dip Cook-Off',         hours:'4–6 PM', icon:'bowl',   x:1236, y:1035, left:false},
+    {name:'Photos with Santa',    hours:'4–5:30 PM', icon:'hat',    x:1228, y:812,  left:false},
     {name:'Journey Entrance',     hours:'4:30–6:30 PM', icon:'star',   x:1430, y:800,  left:false},
-    {name:'Tully Truck',          hours:'4:00–7:00 PM', icon:'truck',  x:1130, y:1140, left:false},
+    {name:'Tully Truck',          hours:'4–7 PM', icon:'truck',  x:1130, y:1140, left:false},
     {name:'Craft Fair',           hours:'1:30–5:30 PM', icon:'brush',  x:1100, y:1415, left:false},
-    {name:'Mid-Way Prize Table',  hours:'2:00–5:30 PM', icon:'ribbon', x:1015, y:1210, left:true}
+    {name:'Mid-Way Prize Table',  hours:'2–5:30 PM', icon:'ribbon', x:1015, y:1210, left:true}
   ]
 };
 const ICON_NAMES = {book:'Book', gift:'Gift', cup:'Cocoa mug', ginger:'Gingerbread man', bowl:'Dip bowl', hat:'Santa hat', star:'Star', truck:'Truck with tree', brush:'Paint palette', ribbon:'Prize ribbon', camera:'Camera', tree:'Christmas tree', clip:'Clipboard'};
@@ -261,7 +261,7 @@ function sanitize(d){
 
 /* ---------- hours parser: "1pm to 8pm", "13:00-20:00", "noon-4", "1-8" -> 1:00–8:00 PM ---------- */
 // Returns {text, guessed} (guessed = no AM/PM was typed), {bad:true} (closing before opening), or null (can't read it).
-function parseHours(raw){
+function parseHours(raw, short){
   const s = String(raw||'').toLowerCase().replace(/\./g,'').replace(/noon/g,'12:00 pm').replace(/midnight/g,'12:00 am').trim();
   const parts = s.split(/\s*(?:[–—-]|\bto\b|\buntil\b|\btill\b)\s*/);
   if (parts.length !== 2) return null;
@@ -283,18 +283,18 @@ function parseHours(raw){
     if (mins(B,b) <= mins(A,a)){ const A2 = to24(a, 'a'); if (A2 >= 6 && mins(A2,a) < mins(B,b)) A = A2; }   // "10-4" is 10 AM-4 PM, but "5-2" is not readable
   }
   if ((B || 24)*60 + b.mi <= A*60 + a.mi) return {bad:true};   // closing at midnight (12 AM) counts as the end of the day
-  const fmt = (h, mi) => ((h % 12) || 12) + ':' + String(mi).padStart(2,'0'), ap = h => h >= 12 ? 'PM' : 'AM';
+  const fmt = (h, mi) => ((h % 12) || 12) + (short && !mi ? '' : ':' + String(mi).padStart(2,'0')), ap = h => h >= 12 ? 'PM' : 'AM';
   return {guessed, text: ap(A) === ap(B) ? fmt(A,a.mi) + '–' + fmt(B,b.mi) + ' ' + ap(B) : fmt(A,a.mi) + ' ' + ap(A) + '–' + fmt(B,b.mi) + ' ' + ap(B)};
 }
 // k: empty | ok (already in the standard form) | suggest | bad
-function hoursState(raw){
+function hoursState(raw, short){
   const v = String(raw||'').trim().replace(/-/g,'–'); if (!v) return {k:'empty'};
-  const r = parseHours(v);
-  if (!r) return {k:'bad', msg:'I couldn’t read that. Try something like 1:00–8:00 PM.'};
+  const r = parseHours(v, short);
+  if (!r) return {k:'bad', msg:'I couldn’t read that. Try something like ' + (short ? '1–8 PM' : '1:00–8:00 PM') + '.'};
   if (r.bad) return {k:'bad', msg:'The closing time is before the opening time. Please check it.'};
   return r.text === v ? {k:'ok'} : {k:'suggest', text:r.text, guessed:r.guessed};
 }
-const hoursOk = raw => hoursState(raw).k === 'ok';
+const hoursOk = (raw, short) => hoursState(raw, short).k === 'ok';
 
 /* ---------- colours & fonts ---------- */
 const C = {RED:'#B8282A',RED2:'#D9473A',CREAM:'#FBF7EE',GOLD:'#E8B931',GOLD2:'#F2C94C',GG:'#5DB83A',GGD:'#2F7A1A',GGL:'#E7F5DC',LIME:'#7BD13F',PINE:'#1E4636',GRASS:'#DCE9D5'};
@@ -635,9 +635,9 @@ function drawSheet(ctx, d){
     ctx.font = f(12,800); ctx.fillStyle = C.RED; ctx.fillText(s.hours || '', colX + 26, top + nameH + 6 + 14);
     if (!s.name || !s.name.trim()) warnings.push([i, 'Stop ' + n + ' needs a name.']);
     else if (lines.length > 3 || tooWide) warnings.push([i, 'Stop ' + n + ': the name is too long for its box. Make it shorter.']);
-    ctx.font = f(12,800); if (ctx.measureText(s.hours||'').width > colW - 28) warnings.push([i, 'Stop ' + n + ': the hours are too long. Use a short form like 1:00–8:00 PM.']);
+    ctx.font = f(12,800); if (ctx.measureText(s.hours||'').width > colW - 28) warnings.push([i, 'Stop ' + n + ': the hours are too long. Use a short form like 1–8 PM.']);
     if (!s.hours || !s.hours.trim()) warnings.push([i, 'Stop ' + n + ' needs its hours.']);
-    else if (!hoursOk(s.hours)) warnings.push([i, 'Stop ' + n + ': the hours need a check. Use a form like 1:00–8:00 PM.']);
+    else if (!hoursOk(s.hours, true)) warnings.push([i, 'Stop ' + n + ': the hours need a check. Use a form like 1–8 PM or 10 AM–4 PM.']);
   });
 
   // map + step pills
@@ -727,7 +727,7 @@ function buildForm(){
     div.innerHTML = `<div class="head"><span class="num" aria-hidden="true">${n}</span><span class="title">Stop ${n}${n===10?' – prize table':''}</span></div>
       <div class="row">
         <label class="full" for="name${i}">Name of the stop<input type="text" id="name${i}" maxlength="40" autocomplete="off"></label>
-        <label for="hours${i}">Open hours<span class="hint">Example: 1:00–8:00 PM</span><input type="text" id="hours${i}" maxlength="20" autocomplete="off" placeholder="1:00–8:00 PM"></label>
+        <label for="hours${i}">Open hours<span class="hint">Example: 1–8 PM or 1:30–6:30 PM</span><input type="text" id="hours${i}" maxlength="20" autocomplete="off" placeholder="1–8 PM"></label>
         <div class="hnote hidden"></div>
         <label for="icon${i}">Little picture<span class="hint">Shown next to the hours</span><select id="icon${i}">${opts}</select></label>
       </div>
@@ -738,7 +738,7 @@ function buildForm(){
     name.value = s.name; hours.value = s.hours;
     name.addEventListener('input', ()=>{ s.name = name.value; render(); });
     hours.addEventListener('input', ()=>{ s.hours = hours.value.replace(/-/g,'–'); render(); });
-    bindHours(hours, div.querySelector('.hnote'));
+    bindHours(hours, div.querySelector('.hnote'), true);
     ic.addEventListener('change', ()=>{ s.icon = ic.value; render(); });
     for (const el of [name, hours, ic]){ el.addEventListener('focus', ()=>{ focusKey = i; render(); }); el.addEventListener('blur', ()=>{ focusKey = stickyKey; render(); }); }
     const b = document.createElement('button'); b.type='button'; b.className='move'; b.textContent = 'Move stop ' + n + ' on map';
@@ -874,9 +874,9 @@ document.getElementById('reset').addEventListener('click', ()=>{
 });
 
 /* ---------- hours note under a box + step-by-step flow ---------- */
-function bindHours(input, note){
+function bindHours(input, note, short){
   const upd = ()=>{
-    const st = hoursState(input.value); note.textContent = '';
+    const st = hoursState(input.value, short); note.textContent = '';
     note.className = 'hnote' + ({bad:' warn', ok:' ok', suggest:' sug', empty:' hidden'})[st.k];
     if (st.k === 'ok') note.textContent = '✓ That looks good.';
     if (st.k === 'bad') note.textContent = st.msg;
