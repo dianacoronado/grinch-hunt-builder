@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grinch Scavenger Hunt – Map Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chewy&family=Nunito:wght@500..900&display=swap">
+<style>
+@font-face{font-family:'ChewyLocal';src:url(data:font/woff2;base64,__CHEWY__) format('woff2')}
+@font-face{font-family:'NunitoLocal';font-weight:500 900;src:url(data:font/woff2;base64,__NUNITO__) format('woff2')}
+:root{--red:#B8282A;--green:#2F7A1A;--lime:#5DB83A;--pale:#E7F5DC;--ink:#1E4636;--cream:#FBF7EE;--line:#C9D3CC}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font:18px/1.45 Nunito,NunitoLocal,system-ui,sans-serif}
+header.top{background:var(--green);color:#fff;padding:18px 24px}
+header.top h1{margin:0;font:400 40px/1.05 Chewy,ChewyLocal,cursive;letter-spacing:1px}
+header.top p{margin:6px 0 0;font-size:18px;font-weight:700;max-width:70ch}
+.wrap{display:flex;flex-wrap:wrap;gap:24px;padding:20px 24px 60px;align-items:flex-start}
+.editor{flex:1 1 440px;min-width:0;max-width:640px;display:flex;flex-direction:column;gap:18px}
+.preview{flex:999 1 560px;min-width:0;position:sticky;top:12px;display:flex;flex-direction:column;gap:10px}
+.card{background:#fff;border:2px solid var(--line);border-radius:16px;padding:18px}
+.card h2{margin:0 0 6px;font-size:22px;font-weight:900}
+.card p{margin:0 0 10px}
+.steps{margin:0;padding-left:26px}
+.steps li{margin:4px 0}
+.stop{border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px;background:#fff}
+.stop.gold{background:#FFF8E1;border-color:#E8B931}
+.stop .head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.num{flex:none;width:38px;height:38px;border-radius:50%;background:var(--lime);color:#fff;font:400 24px/38px Chewy,ChewyLocal,cursive;text-align:center;box-shadow:0 0 0 3px var(--green)}
+.stop.gold .num{background:#E8B931;box-shadow:0 0 0 3px var(--red)}
+.stop .title{font-weight:900;font-size:19px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{display:block;font-weight:800;font-size:16px}
+input[type=text],select{display:block;width:100%;margin-top:4px;font:inherit;font-size:19px;padding:10px 12px;border:2px solid #9AA8A0;border-radius:10px;background:#fff;color:var(--ink);min-height:48px}
+input[type=text]:focus,select:focus{outline:3px solid #3A86C8;outline-offset:1px}
+.full{grid-column:1/-1}
+.warn{margin-top:8px;padding:8px 10px;border-radius:10px;background:#FDECEA;color:#8A1C1C;font-weight:800;font-size:16px}
+.ok{color:#2F7A1A;font-weight:800;font-size:16px;margin-top:6px}
+button{font:inherit;font-weight:900;border-radius:12px;border:2px solid var(--green);background:#fff;color:var(--green);padding:10px 16px;min-height:48px;cursor:pointer}
+button:hover{background:var(--pale)}
+button.big{width:100%;font-size:22px;padding:16px;background:var(--red);border-color:var(--red);color:#fff}
+button.big:hover{background:#9C1F21}
+button.move{font-size:16px;padding:6px 12px;min-height:44px}
+button.move.on{background:#3A86C8;border-color:#3A86C8;color:#fff}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px}
+.small{font-size:15px;color:#3D4A44}
+canvas#sheet{width:100%;height:auto;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.18);background:#fff}
+canvas#sheet.picking{cursor:crosshair;outline:4px solid #3A86C8}
+.banner{padding:10px 14px;border-radius:12px;background:#E7F0FA;border:2px solid #3A86C8;font-weight:800}
+.hidden{display:none}
+.hint{display:block;font-weight:600;font-size:15px;color:#4A5A52;margin-top:2px}
+.group{margin:18px 0 0;padding-top:12px;border-top:2px dashed var(--line);font-size:19px;font-weight:900}
+.group:first-of-type{border-top:0;padding-top:0;margin-top:8px}
+.pvbar{display:none;gap:8px;flex-wrap:wrap}
+.pvbar button{font-size:16px;padding:6px 12px;min-height:44px}
+#zoom{position:fixed;inset:0;z-index:50;background:rgba(20,30,25,.92);display:flex;flex-direction:column}
+#zoom.hidden{display:none}
+#zoom .zbar{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--green);color:#fff;font-weight:800}
+#zoom .zbar p{margin:0;flex:1;font-size:16px}
+#zoom .zbar button{background:#fff;color:var(--green);flex:none}
+#zoom .zscroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
+#zoomcanvas{display:block;width:1700px;max-width:none;height:auto}
+#zoomcanvas.picking{cursor:crosshair}
+@media (max-width:899px){
+  .wrap{flex-direction:column;padding:10px 12px 40px;gap:14px}
+  .editor{max-width:none;width:100%;flex:none}
+  .preview{order:-1;position:sticky;top:0;z-index:5;background:var(--cream);padding:8px 0 6px;width:100%;flex:none;border-bottom:2px solid var(--line)}
+  .preview .small{display:none}
+  .pvbar{display:flex}
+  canvas#sheet{max-height:32vh;width:auto;max-width:100%;margin:0 auto;display:block}
+  .preview.collapsed canvas#sheet{display:none}
+  header.top{padding:14px 14px}
+  header.top h1{font-size:28px}
+  header.top p{font-size:16px}
+}
+@media (max-width:520px){
+  .row{grid-template-columns:minmax(0,1fr)}
+  .card{padding:14px;border-radius:14px}
+  .card h2{font-size:20px}
+  button.big{font-size:19px;padding:14px}
+  .btnrow button{flex:1 1 100%}
+}
+details summary{cursor:pointer;font-weight:900;font-size:19px}
+.status{font-weight:800}
+</style>
+</head>
+<body>
+<header class="top">
+<h1>Grinch Scavenger Hunt – Map Builder</h1>
+<p>Change the stop names and hours, check the sheet preview, then press the red button to get the file for the print shop.</p>
+</header>
+<div class="wrap">
+<main class="editor">
+
+<section class="card" aria-labelledby="howto">
+<h2 id="howto">How to use this</h2>
+<ol class="steps">
+<li>Type new names or hours in the boxes below. To change the event day, the prize turn-in time, or how the hunt is described, use <b>Words and event times on the sheet</b>. The sheet preview changes as you type.</li>
+<li>Fix anything marked in <b style="color:#8A1C1C">red</b>.</li>
+<li>Press <b>Download print file</b> at the bottom. Send that file to Staples.</li>
+<li>Press <b>Save my changes</b> so next year starts from your version.</li>
+</ol>
+<p class="small" id="fontstatus"></p>
+</section>
+
+<section class="card" aria-labelledby="stopsh">
+<h2 id="stopsh">The 10 stops</h2>
+<p class="small">Stops 1–5 are on the left side of the sheet, 6–10 on the right. Click in a box and that stop is outlined in <b style="color:#1F6FD1">blue</b> on the sheet. Stop 10 is the prize table. The prize turn-in time in the red banner is set separately under <b>Words on the sheet</b>.</p>
+<div id="stops"></div>
+</section>
+
+<section class="card" aria-labelledby="wordsh">
+<h2 id="wordsh">Words and event times on the sheet</h2>
+<p class="small">These sentences explain the hunt to families. Click in a box and the matching spot on the sheet is outlined in <b style="color:#1F6FD1">blue</b>.</p>
+<p class="warn hidden" data-warn="count" role="alert"></p>
+<div id="words"></div>
+<div class="btnrow" style="margin-top:12px"><button type="button" id="resetwords">Put back the original words</button></div>
+</section>
+
+<section class="card" aria-labelledby="advh">
+<details id="adv">
+<summary id="advh">Move a stop on the map (only if a stop changed places)</summary>
+<p style="margin-top:10px">Press <b>Move on map</b> for the stop, then click (or tap) the spot on the sheet's map where its clipboard will be. On a phone, a big view opens so you can tap the spot. The street map itself does not change.</p>
+<div class="btnrow" id="movebtns"></div>
+<p class="banner hidden" id="pickmsg" role="status"></p>
+</details>
+</section>
+
+<section class="card" aria-labelledby="dlh">
+<h2 id="dlh">Get the print file</h2>
+<p class="status" id="checkmsg" role="status"></p>
+<button class="big" id="download" type="button">Download print file (PDF)</button>
+<p class="small" style="margin-top:10px">At Staples: Letter size, Landscape, <b>Scale to Fit OFF</b>, white 110 lb cardstock. Order one test copy first and try the tree punch on it.</p>
+</section>
+
+<section class="card" aria-labelledby="keeph">
+<h2 id="keeph">Keep your work</h2>
+<p>Your changes stay in this browser on this computer. To keep them for next year or give them to someone else, save a copy.</p>
+<div class="btnrow">
+<button type="button" id="save">Save my changes</button>
+<button type="button" id="openbtn">Open saved changes</button>
+<button type="button" id="reset">Start over from the 2026 sheet</button>
+</div>
+<input type="file" id="openfile" accept=".json,application/json" class="hidden">
+</section>
+
+</main>
+<section class="preview" aria-label="Preview of the printed sheet">
+<div class="pvbar"><button type="button" id="togglepv" aria-expanded="true">Hide the sheet</button><button type="button" id="zoomopen">See the sheet bigger</button></div>
+<canvas id="sheet" width="1056" height="816" role="img" aria-label="Preview of the scavenger hunt sheet"></canvas>
+<p class="small">This is exactly what will print (11 × 8.5 inches). The dashed circles along the left and right edges are where volunteers punch.</p>
+</section>
+</div>
+
+<div id="zoom" class="hidden" role="dialog" aria-modal="true" aria-labelledby="zoommsg">
+<div class="zbar"><p id="zoommsg">Scroll to look around the sheet.</p><button type="button" id="zoomclose">Close</button></div>
+<div class="zscroll"><canvas id="zoomcanvas" width="1056" height="816" role="img" aria-label="Large view of the sheet"></canvas></div>
+</div>
+<script>
+'use strict';
+const GEO = __GEO__;
+const DEFAULTS = {
+  version: 1,
+  eventLine: 'Journey & JingleFest · Dunstable Town Center',
+  texts: {
+    badgeBig: 'Punch 7!', badgeLine1: 'Find 7 of 10', badgeLine2: 'and win a prize!',
+    step1: 'Find the clipboard', step2: 'Punch a hole in your box', step3: '7 holes = a PRIZE!',
+    banner: 'Got 7 holes punched? Bring this sheet to the Mid-Way (#10) for a prize!',
+    eventDay: '', eventHours: '', turnIn: '2:00–5:30 PM'
+  },
+  stops: [
+    {name:'Wickham & Willoughby', hours:'1:00–8:00', icon:'book',   x:965,  y:275,  left:false},
+    {name:'Mirabelle Farm',       hours:'1:00–8:00', icon:'gift',   x:578,  y:585,  left:false},
+    {name:'Farmhouse Cafe',       hours:'3:30–8:00', icon:'cup',    x:362,  y:860,  left:false},
+    {name:'Gingerbread Houses',   hours:'1:30–6:30', icon:'ginger', x:1110, y:1030, left:true},
+    {name:'Dip Cook-Off',         hours:'4:00–6:00', icon:'bowl',   x:1236, y:1035, left:false},
+    {name:'Photos with Santa',    hours:'4:00–5:30', icon:'hat',    x:1228, y:812,  left:false},
+    {name:'Journey Entrance',     hours:'4:30–6:30', icon:'star',   x:1430, y:800,  left:false},
+    {name:'Tully Truck',          hours:'4:00–7:00', icon:'truck',  x:1130, y:1140, left:false},
+    {name:'Craft Fair',           hours:'1:30–5:30', icon:'brush',  x:1100, y:1415, left:false},
+    {name:'Mid-Way Prize Table',  hours:'2:00–5:30', icon:'ribbon', x:1015, y:1210, left:true}
+  ]
+};
+const ICON_NAMES = {book:'Book', gift:'Gift', cup:'Cocoa mug', ginger:'Gingerbread man', bowl:'Dip bowl', hat:'Santa hat', star:'Star', truck:'Truck with tree', brush:'Paint palette', ribbon:'Prize ribbon', camera:'Camera', tree:'Christmas tree', clip:'Clipboard'};
+const STORE_KEY = 'grinch-hunt-builder-v1';
+let data = load();
+let moving = -1;
+
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function load(){
+  try { const s = localStorage.getItem(STORE_KEY); if (s) return sanitize(JSON.parse(s)); } catch(e) {}
+  return clone(DEFAULTS);
+}
+function persist(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch(e) {} }
+function sanitize(d){
+  const out = clone(DEFAULTS);
+  if (d && typeof d === 'object') {
+    if (typeof d.eventLine === 'string') out.eventLine = d.eventLine.slice(0, 80);
+    if (d.texts && typeof d.texts === 'object') for (const k of Object.keys(out.texts)) if (typeof d.texts[k] === 'string') out.texts[k] = d.texts[k].slice(0, 120);
+    if (Array.isArray(d.stops)) d.stops.slice(0,10).forEach((s,i)=>{
+      if (!s) return; const t = out.stops[i];
+      if (typeof s.name === 'string') t.name = s.name.slice(0, 40);
+      if (typeof s.hours === 'string') t.hours = s.hours.slice(0, 20);
+      if (typeof s.icon === 'string' && ICON_NAMES[s.icon]) t.icon = s.icon;
+      if (isFinite(s.x) && isFinite(s.y)) { t.x = Math.min(1790, Math.max(160, +s.x)); t.y = Math.min(1450, Math.max(75, +s.y)); }
+      if (typeof s.left === 'boolean') t.left = s.left;
+    });
+  }
+  return out;
+}
+
+/* ---------- colours & fonts ---------- */
+const C = {RED:'#B8282A',RED2:'#D9473A',CREAM:'#FBF7EE',GOLD:'#E8B931',GOLD2:'#F2C94C',GG:'#5DB83A',GGD:'#2F7A1A',GGL:'#E7F5DC',LIME:'#7BD13F',PINE:'#1E4636',GRASS:'#DCE9D5'};
+const CH = 'Chewy, ChewyLocal, cursive';
+const NU = 'Nunito, NunitoLocal, sans-serif';
+function f(size, weight, fam){ return (weight ? weight + ' ' : '') + size + 'px ' + (fam || NU); }
+
+/* ---------- seeded random so the fur looks the same every time ---------- */
+function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ---------- small drawing helpers ---------- */
+function rrect(ctx, x, y, w, h, r){
+  const [a,b,c,d] = Array.isArray(r) ? r : [r,r,r,r];
+  ctx.beginPath();
+  ctx.moveTo(x+a, y); ctx.lineTo(x+w-b, y); ctx.quadraticCurveTo(x+w, y, x+w, y+b);
+  ctx.lineTo(x+w, y+h-c); ctx.quadraticCurveTo(x+w, y+h, x+w-c, y+h);
+  ctx.lineTo(x+d, y+h); ctx.quadraticCurveTo(x, y+h, x, y+h-d);
+  ctx.lineTo(x, y+a); ctx.quadraticCurveTo(x, y, x+a, y); ctx.closePath();
+}
+function spaced(ctx, text, x, y, sp, align, mode){
+  // draw text with letter spacing; align: 'left'|'center'|'right'; mode: 'fill'|'stroke'
+  const chars = [...text]; let w = 0; const ws = chars.map(ch => ctx.measureText(ch).width);
+  w = ws.reduce((a,b)=>a+b,0) + sp*(chars.length-1);
+  let cx = align === 'center' ? x - w/2 : align === 'right' ? x - w : x;
+  const old = ctx.textAlign; ctx.textAlign = 'left';
+  chars.forEach((ch,i)=>{ if (mode==='stroke') ctx.strokeText(ch, cx, y); else ctx.fillText(ch, cx, y); cx += ws[i] + sp; });
+  ctx.textAlign = old; return w;
+}
+function spacedWidth(ctx, text, sp){ const chars=[...text]; return chars.reduce((a,ch)=>a+ctx.measureText(ch).width,0)+sp*(chars.length-1); }
+function halo(ctx, text, x, y, size, weight, fill, haloCol, haloW, align, sp){
+  ctx.font = f(size, weight); ctx.lineJoin = 'round'; ctx.strokeStyle = haloCol; ctx.lineWidth = haloW; ctx.fillStyle = fill;
+  spaced(ctx, text, x, y, sp||0, align, 'stroke'); spaced(ctx, text, x, y, sp||0, align, 'fill');
+}
+function wrap(ctx, text, maxW){
+  const words = text.trim().split(/\s+/).filter(Boolean); const lines = []; let cur = ''; let tooWide = false;
+  for (const w of words){
+    const t = cur ? cur + ' ' + w : w;
+    if (ctx.measureText(t).width <= maxW || !cur) { cur = t; if (ctx.measureText(w).width > maxW) tooWide = true; }
+    else { lines.push(cur); cur = w; if (ctx.measureText(w).width > maxW) tooWide = true; }
+  }
+  if (cur) lines.push(cur);
+  return {lines, tooWide};
+}
+function fuzzPath(cx, cy, r, amp, n, rand){
+  const p = new Path2D();
+  for (let i=0;i<n*2;i++){
+    const a = Math.PI*i/n; const rr = r + (i%2===0 ? amp : -amp*0.35) + (rand()*2-1)*amp*0.25;
+    const x = cx + rr*Math.cos(a), y = cy + rr*Math.sin(a);
+    i ? p.lineTo(x,y) : p.moveTo(x,y);
+  }
+  p.closePath(); return p;
+}
+
+/* ---------- icons (28 x 28 units) ---------- */
+const ICONS = {
+  book:  [['p','M4 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H4z'],['p','M24 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z']],
+  gift:  [['r',4,11,20,13,2],['p','M3 7h22v4H3zM14 7v17M14 7c-2-4-7-4-6 0M14 7c2-4 7-4 6 0']],
+  cup:   [['p','M5 11h15v5a6 6 0 0 1-6 6h-3a6 6 0 0 1-6-6z'],['p','M20 13h2a3 3 0 0 1 0 6h-2'],['c',9,7,1.6],['c',13.5,6,1.6],['c',17,8,1.4]],
+  ginger:[['c',14,6,4],['p','M10.5 10.5h7l5 3.5-1.8 2.2-4.2-2v5.3l3.3 5.7-2.6 1.4L14 21l-3.2 5.6-2.6-1.4 3.3-5.7v-5.3l-4.2 2-1.8-2.2z'],['p','M14 14v.1M14 17v.1']],
+  bowl:  [['p','M3 13h22a11 9 0 0 1-22 0z'],['p','M9 13 13 4l3 9M18 13l3-6']],
+  hat:   [['p','M4.5 18.5C5.5 11 10 5.5 17 4.5c3.5-.4 6 2 6.8 5.8l-3.2 1c-.6-2-1.9-2.8-3.4-2.4-3 .9-4.2 5-3.9 9.6z','#D23A2E'],['p','M2.5 21a2.5 2.5 0 0 1 2.5-2.5h16a2.5 2.5 0 0 1 0 5H5A2.5 2.5 0 0 1 2.5 21z','#FFFFFF'],['p','M7 18.5v5M11 18.5v5M15 18.5v5M19 18.5v5',null,1.2],['c',23.2,12.8,3.2,'#FFFFFF']],
+  star:  [['p','M14 3l3.2 6.6 7.3 1-5.3 5.1 1.3 7.2L14 19.5l-6.5 3.4 1.3-7.2-5.3-5.1 7.3-1z']],
+  truck: [['p','M2 11h14v9H2zM16 13h5l4 4v3h-9z'],['c',7,21,2.4],['c',20,21,2.4],['p','M9 2l4.5 7h-9z'],['p','M9 9v2']],
+  brush: [['p','M14 3a11 11 0 1 0 0 22c2 0 2-2 1-3s0-3 2-3h3a5 5 0 0 0 5-5c0-6-5-11-11-11z'],['c',8.5,13,1.5],['c',11,8,1.5],['c',17,8,1.5]],
+  ribbon:[['c',14,11,7.5],['p','M14 7l1.3 2.6 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4z'],['p','M9.5 17 7 26l3.5-1.5L13 27l1-8.5M18.5 17l2.5 9-3.5-1.5L15 27']],
+  camera:[['r',3,8,22,15,3],['c',14,15.5,4.5],['p','M10 8l2-3h4l2 3']],
+  tree:  [['p','M14 3l7 9h-4l5 7H6l5-7H7z'],['p','M14 19v5']],
+  clip:  [['r',6,5,16,20,2],['r',10,3,8,5,1.5],['p','M10 13h8M10 17h8M10 21h5']],
+  punch: [['p','M4 17h20v5H4zM8 17V9h12v8M14 9V4'],['c',14,20,1.2]]
+};
+function icon(ctx, name, x, y, size, col, lw){
+  const ops = ICONS[name] || ICONS.star; const s = size/28;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const op of ops){
+    let path;
+    if (op[0]==='p') path = new Path2D(op[1]);
+    else if (op[0]==='c'){ path = new Path2D(); path.arc(op[1],op[2],op[3],0,Math.PI*2); }
+    else { path = new Path2D(); const [_,rx,ry,rw,rh,r]=op; path.roundRect ? path.roundRect(rx,ry,rw,rh,r) : path.rect(rx,ry,rw,rh); }
+    const fill = op[0]==='p' ? op[2] : op[0]==='c' ? op[4] : null;
+    const w = op[0]==='p' && op[3] ? op[3] : (lw||2.2);
+    if (fill){ ctx.fillStyle = fill; ctx.fill(path); }
+    ctx.lineWidth = w; ctx.stroke(path);
+  }
+  ctx.restore();
+}
+function holly(ctx, x, y, s){
+  ctx.save(); ctx.translate(x,y); ctx.scale(s,s);
+  const leaf1 = new Path2D('M0,0 C-10,-14 -30,-14 -38,-6 C-30,-6 -28,4 -20,6 C-14,0 -6,4 0,0Z');
+  const leaf2 = new Path2D('M0,0 C10,-14 30,-14 38,-6 C30,-6 28,4 20,6 C14,0 6,4 0,0Z');
+  ctx.lineWidth = 3; ctx.strokeStyle = '#FFFFFF'; ctx.fillStyle = '#1F7A3A';
+  for (const l of [leaf1, leaf2]){ ctx.fill(l); ctx.stroke(l); }
+  ctx.lineWidth = 2; ctx.fillStyle = C.RED;
+  for (const [bx,by] of [[-6,-4],[6,-4],[0,-11]]){ ctx.beginPath(); ctx.arc(bx,by,6,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
+  ctx.restore();
+}
+function badge(ctx, n, cx, cy, size, rand){
+  const gold = n===10; const s = size/40;
+  ctx.save(); ctx.translate(cx - size/2, cy - size/2); ctx.scale(s,s);
+  const p = fuzzPath(20,20,15,3.5,14,rand);
+  ctx.fillStyle = gold ? C.GOLD : C.LIME; ctx.fill(p); ctx.lineWidth = 2.5; ctx.strokeStyle = C.GGD; ctx.lineJoin='round'; ctx.stroke(p);
+  ctx.beginPath(); ctx.arc(20,20,11,0,Math.PI*2); ctx.fillStyle = gold ? C.RED : C.GGD; ctx.fill();
+  ctx.fillStyle = '#FFFFFF'; ctx.font = f(20,'',CH); ctx.textAlign='center'; ctx.textBaseline='alphabetic'; ctx.fillText(String(n), 20, 27);
+  ctx.restore();
+}
+function candycane(ctx, x, y, h){
+  const s = h/40; ctx.save(); ctx.translate(x,y); ctx.scale(s,s); ctx.translate(1,0);
+  const P = new Path2D('M15 37V12a5 5 0 0 0-10 0'); ctx.lineCap='round';
+  ctx.strokeStyle = C.PINE; ctx.lineWidth = 9; ctx.stroke(P);
+  ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 6; ctx.stroke(P);
+  ctx.lineCap='butt'; ctx.setLineDash([2.6,4.2]); ctx.strokeStyle = C.RED; ctx.stroke(P); ctx.setLineDash([]);
+  const bow = new Path2D('M12 25l-4-3v6zM12 25l4-3v6z'); ctx.fillStyle = C.GG; ctx.fill(bow); ctx.lineWidth=1; ctx.strokeStyle=C.PINE; ctx.stroke(bow);
+  ctx.beginPath(); ctx.arc(12,25,1.8,0,Math.PI*2); ctx.fillStyle=C.GGD; ctx.fill();
+  ctx.restore(); return h*0.6;
+}
+function footprint(ctx, x, y, size, rot){
+  const s = size/28; ctx.save(); ctx.translate(x,y); ctx.rotate(rot*Math.PI/180); ctx.scale(s,s); ctx.translate(-14,-14);
+  ctx.fillStyle = C.GG; ctx.beginPath(); ctx.ellipse(14,17,6.5,9,0,0,Math.PI*2); ctx.fill();
+  for (const [tx,ty] of [[7.5,6.5],[12,4],[16.5,4],[21,6.5]]){ ctx.beginPath(); ctx.arc(tx,ty,2.4,0,Math.PI*2); ctx.fill(); }
+  ctx.restore();
+}
+
+/* ---------- the map ---------- */
+const MAP = {x:217, y:135, w:622, h:527, vx:140, vy:55, vw:1670, vh:1415};
+MAP.k = MAP.w / MAP.vw;
+const LANDMARKS = [
+  [975,135,['Wickham & Willoughby','Bookstore'],'right',-30,-38],
+  [1470,290,['Dunstable','Town Hall'],'left',30,-60],
+  [690,740,['Mirabelle Farm','Wine & Spirits'],'right',-30,-60],
+  [545,970,['The Farmhouse','Cafe'],'right',-30,-30],
+  [395,1085,['Dunstable Police','Department'],'left',-245,22],
+  [1100,900,['Dunstable Evangelical','Congregational Church'],'left',30,5],
+  [1235,1310,['Swallow Union','Elementary School'],'left',30,-60],
+  [530,1355,['Dunstable Fire','Department'],'left',30,-60],
+  [470,1440,['West Auto Repair'],'right',-30,-42]
+];
+function drawMap(ctx, d){
+  const rand = rng(7);
+  ctx.save();
+  rrect(ctx, MAP.x, MAP.y, MAP.w, MAP.h, 11); ctx.clip();
+  ctx.translate(MAP.x, MAP.y); ctx.scale(MAP.k, MAP.k); ctx.translate(-MAP.vx, -MAP.vy);
+  ctx.fillStyle = C.GRASS; ctx.fillRect(MAP.vx, MAP.vy, MAP.vw, MAP.vh);
+  ctx.fillStyle = '#CBE3BF'; ctx.fill(new Path2D('M1340,640 L1780,640 L1780,1000 L1350,1000 Z'));
+  ctx.lineWidth = 2; ctx.strokeStyle = '#B5BEB7'; ctx.fillStyle = '#C7CFC8';
+  for (const b of GEO.blds){ const p = new Path2D(b); ctx.fill(p); ctx.stroke(p); }
+  const roads = GEO.minor.map(s => new Path2D(s)); const r113 = new Path2D(GEO.r113);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#B9C4BD'; ctx.lineWidth = 44; roads.forEach(p => ctx.stroke(p));
+  ctx.fillStyle = '#9DB0C8'; ctx.fill(r113); ctx.strokeStyle = '#8399B5'; ctx.lineWidth = 5; ctx.stroke(r113);
+  ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 34; roads.forEach(p => ctx.stroke(p));
+  ctx.fillStyle = '#9DB0C8'; ctx.fill(r113);
+  // street names
+  ctx.textBaseline = 'alphabetic';
+  const street = (x,y,rot,t,col,hal,size)=>{ ctx.save(); ctx.translate(x,y); ctx.rotate(rot*Math.PI/180); halo(ctx,t,0,0,size,800,col,hal,7,'center',3); ctx.restore(); };
+  street(430,392,5.5,'MAIN ST','#5C6B66','#FFFFFF',31);
+  street(1480,582,5.5,'MAIN ST','#FFFFFF','#8399B5',32);
+  street(560,1150,-56.5,'PLEASANT ST','#FFFFFF','#8399B5',32);
+  street(1420,404,1,'COMMON ST','#5C6B66','#FFFFFF',31);
+  street(1316,200,-82,'HIGH ST','#5C6B66','#FFFFFF',31);
+  // route 113 shields
+  for (const [x,y] of [[950,590],[1197,555],[772,778],[385,1360]]){
+    rrect(ctx, x-34, y-20, 68, 40, 20); ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#7F93AD'; ctx.stroke();
+    ctx.font = f(27,800); ctx.fillStyle = '#4A5D78'; ctx.textAlign = 'center'; ctx.fillText('113', x, y+10);
+  }
+  // gazebo
+  ctx.save(); ctx.translate(1560,830); ctx.strokeStyle = '#5B6B63'; ctx.lineWidth = 5; ctx.lineJoin='round';
+  const roof = new Path2D('M-60,-10 L0,-58 L60,-10 Z'); ctx.fillStyle = '#FFFFFF'; ctx.fill(roof); ctx.stroke(roof);
+  ctx.stroke(new Path2D('M0,-58 L0,-72 M-50,-10 L-50,40 M50,-10 L50,40 M-17,-10 L-17,40 M17,-10 L17,40 M-60,40 L60,40 M-50,16 L50,16'));
+  ctx.restore();
+  ctx.save(); ctx.translate(1345,790); ctx.rotate(-Math.PI/2); ctx.font = f(24,800); ctx.fillStyle = C.PINE; spaced(ctx,'ENTRANCE',0,0,2,'center'); ctx.restore();
+  ['Dunstable Town','Field & Gazebo'].forEach((t,i)=> halo(ctx, t, 1560, 692 + i*31*1.1, 31, 800, C.PINE, C.GRASS, 8, 'center'));
+  // landmark pins and labels
+  for (const [x,y] of LANDMARKS){
+    const pin = new Path2D(`M${x},${y} c-14,-20 -22,-30 -22,-42 a22,22 0 1 1 44,0 c0,12 -8,22 -22,42z`);
+    ctx.fillStyle = '#5B6B63'; ctx.fill(pin); ctx.lineWidth = 4; ctx.strokeStyle = '#FFFFFF'; ctx.stroke(pin);
+    ctx.beginPath(); ctx.arc(x, y-42, 8, 0, Math.PI*2); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+  }
+  for (const [x,y,lines,al,dx,dy] of LANDMARKS){
+    lines.forEach((t,i)=> halo(ctx, t, x+dx, y+dy + i*31*1.1, 31, 700, '#33403A', C.GRASS, 8, al));
+  }
+  // decorative trees
+  for (const [tx,ty] of [[1700,330],[1640,370],[660,1060],[250,700]]){
+    ctx.save(); ctx.translate(tx,ty);
+    ctx.fillStyle = '#2E6B45'; ctx.fill(new Path2D('M0,-70 L38,0 L18,0 L48,48 L-48,48 L-18,0 L-38,0 Z'));
+    ctx.fillStyle = '#7A5230'; ctx.fillRect(-8,48,16,18);
+    ctx.beginPath(); ctx.arc(0,-74,8,0,Math.PI*2); ctx.fillStyle = C.GOLD; ctx.fill(); ctx.restore();
+  }
+  // picture bubbles, then the numbered ornaments
+  d.stops.forEach((s,i)=>{
+    const n = i+1; const bx = s.x + (s.left ? -58 : 58), by = s.y - 30; const col = n===10 ? C.RED : C.GGD;
+    ctx.beginPath(); ctx.arc(bx, by, 30, 0, Math.PI*2); ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = col; ctx.stroke();
+    icon(ctx, s.icon, bx-21, by-21, 42, col, 2.4);
+  });
+  const orand = rng(11);
+  d.stops.forEach((s,i)=>{
+    const n = i+1, gold = n===10, x = s.x, y = s.y, r = 40;
+    const outer = fuzzPath(x,y,r+4,10,22,orand); ctx.fillStyle = gold ? C.GOLD2 : C.LIME; ctx.fill(outer);
+    ctx.lineWidth = 5; ctx.strokeStyle = '#FFFFFF'; ctx.lineJoin='round'; ctx.stroke(outer);
+    ctx.fillStyle = gold ? C.GOLD : C.GG; ctx.fill(fuzzPath(x,y,r-4,6,18,orand));
+    ctx.beginPath(); ctx.arc(x,y,r-12,0,Math.PI*2); ctx.fillStyle = gold ? C.RED : C.GGD; ctx.fill();
+    ctx.font = f(44,'',CH); ctx.fillStyle = '#FFFFFF'; ctx.textAlign='center'; ctx.fillText(String(n), x, y+15);
+    holly(ctx, x, y-r-6, 0.62);
+    if (gold){
+      rrect(ctx, x-80, y+56, 160, 40, 20); ctx.fillStyle = C.RED; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+      ctx.font = f(25,900); ctx.fillStyle = '#FFFFFF'; spaced(ctx,'PRIZES!',x,y+85,2,'center');
+    }
+  });
+  // north arrow
+  ctx.save(); ctx.translate(1745,1390);
+  ctx.beginPath(); ctx.arc(0,0,44,0,Math.PI*2); ctx.fillStyle='#FFFFFF'; ctx.fill(); ctx.lineWidth=3; ctx.strokeStyle='#B5BEB7'; ctx.stroke();
+  ctx.fillStyle = C.PINE; ctx.fill(new Path2D('M0,-32 L16,14 L0,4 L-16,14 Z')); ctx.font = f(22,800); ctx.textAlign='center'; ctx.fillText('N',0,34);
+  ctx.restore();
+  ctx.restore();
+  // frame
+  rrect(ctx, MAP.x-1.5, MAP.y-1.5, MAP.w+3, MAP.h+3, 12.5); ctx.lineWidth = 3; ctx.strokeStyle = C.GGD; ctx.stroke();
+}
+
+/* ---------- the whole sheet (1056 x 816 units = 11 x 8.5 in) ---------- */
+const W = 1056, H = 816, FUR = 24;
+const BOX = {w:200, h:108, gap:10, top:132};
+const TC = 36, TR = 16; // punch circle centre 36/96 in = 0.375 in from the paper edge
+let REGIONS = {}; let focusKey = null;
+function drawSheet(ctx, d){
+  const warnings = []; REGIONS = {};
+  ctx.save();
+  ctx.textBaseline = 'alphabetic';
+  // green ground + cream panel
+  ctx.fillStyle = C.GG; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = C.CREAM; ctx.fillRect(FUR,FUR,W-2*FUR,H-2*FUR);
+  // fur: tufts on the inner edge pointing outward, plus strands
+  const fr = rng(5); const pts = [];
+  const edge=(x0,y0,x1,y1,nx,ny)=>{ const L=Math.hypot(x1-x0,y1-y0), k=Math.floor(L/9); for(let i=0;i<k;i++){ const t=i/k, dd=-(i%2===0?0.5:5.5); pts.push([x0+(x1-x0)*t+nx*dd, y0+(y1-y0)*t+ny*dd]); } };
+  edge(FUR,FUR,W-FUR,FUR,0,1); edge(W-FUR,FUR,W-FUR,H-FUR,-1,0); edge(W-FUR,H-FUR,FUR,H-FUR,0,-1); edge(FUR,H-FUR,FUR,FUR,1,0);
+  const inner = new Path2D(); pts.forEach(([x,y],i)=> i?inner.lineTo(x,y):inner.moveTo(x,y)); inner.closePath();
+  const ring = new Path2D(); ring.rect(0,0,W,H); ring.addPath(inner);
+  ctx.fillStyle = C.GG; ctx.fill(ring, 'evenodd');
+  ctx.lineCap = 'round'; ctx.lineWidth = 1.6;
+  const cols = ['#3E9A2A','#8EDB55','#2F7A1A','#A6E86E'];
+  for (let i=0;i<Math.floor((W+H)*2/5);i++){
+    const side = Math.floor(fr()*4); let x,y;
+    if (side===0){x=fr()*W;y=fr()*(FUR+4);} else if(side===1){x=W-FUR-4+fr()*(FUR+4);y=fr()*H;} else if(side===2){x=fr()*W;y=H-FUR-4+fr()*(FUR+4);} else {x=fr()*(FUR+4);y=fr()*H;}
+    const a=fr()*Math.PI*2, l=3+fr()*3; ctx.strokeStyle = cols[Math.floor(fr()*4)];
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+l*Math.cos(a), y+l*Math.sin(a)); ctx.stroke();
+  }
+  ctx.lineWidth = 1.5; ctx.strokeStyle = C.GGD; ctx.stroke(inner);
+  // string lights
+  const LW = W-2*FUR, n = Math.floor(LW/46), seg = LW/n, bulbs=[C.RED,C.GOLD,C.GG,'#3A86C8',C.RED,C.GOLD,C.GG];
+  ctx.save(); ctx.translate(FUR, FUR-2);
+  ctx.beginPath(); ctx.moveTo(0,6); for(let i=0;i<n;i++) ctx.quadraticCurveTo(seg*i+seg/2,18,seg*(i+1),6);
+  ctx.lineWidth=2; ctx.strokeStyle='#3D4A44'; ctx.stroke();
+  for(let i=0;i<n;i++){ const bx=seg*i+seg/2; ctx.fillStyle='#3D4A44'; ctx.fillRect(bx-3,12,6,5);
+    ctx.beginPath(); ctx.ellipse(bx,23,5.5,8,0,0,Math.PI*2); ctx.fillStyle=bulbs[i%7]; ctx.fill(); ctx.lineWidth=1.2; ctx.strokeStyle='#FFFFFF'; ctx.stroke(); }
+  ctx.restore();
+
+  // header
+  const hx = FUR+18, hy = 56;
+  holly(ctx, hx+22, hy+30, 0.5);
+  ctx.font = f(46,'',CH); let tx = hx + 54; const base = hy + 40;
+  ctx.lineJoin='round'; ctx.strokeStyle = C.GGD; ctx.lineWidth = 6; ctx.strokeText('Grinch', tx, base+2);
+  ctx.strokeText('Grinch', tx, base); ctx.fillStyle = C.LIME; ctx.fillText('Grinch', tx, base);
+  tx += ctx.measureText('Grinch ').width + 2;
+  const wob = [[-5,0],[4,-2],[-3,1],[5,-1],[-4,2],[3,0]];
+  let ci = 0;
+  for (const word of ['Scavenger','Hunt']){
+    for (const ch of word){
+      const [rot,dy] = wob[ci%6]; const w = ctx.measureText(ch).width;
+      ctx.save(); ctx.translate(tx + w/2, base + dy); ctx.rotate(rot*Math.PI/180); ctx.fillStyle = ci%2===0 ? C.RED : C.RED2; ctx.textAlign='center'; ctx.fillText(ch, 0, 0); ctx.restore();
+      tx += w + 1; ci++;
+    }
+    tx += ctx.measureText(' ').width;
+  }
+  const titleEnd = tx; const T = d.texts;
+  ctx.font = f(15,900); ctx.fillStyle = C.PINE; const evW = spaced(ctx, (d.eventLine||'').toUpperCase(), hx+54, hy+62, 2, 'left');
+  // badge on the right
+  ctx.font = f(36,'',CH); const bw1 = ctx.measureText(T.badgeBig).width; ctx.font = f(15,900); const bw2 = Math.max(ctx.measureText(T.badgeLine1).width, ctx.measureText(T.badgeLine2).width);
+  const bw = 14+bw1+10+bw2+14, bh = 56, bx = W-FUR-18-bw, by = hy+6;
+  rrect(ctx,bx,by,bw,bh,18); ctx.fillStyle=C.GG; ctx.fill(); ctx.lineWidth=3; ctx.strokeStyle=C.GGD; ctx.stroke();
+  rrect(ctx,bx+4,by+4,bw-8,bh-8,14); ctx.setLineDash([6,5]); ctx.strokeStyle='#FFFFFF'; ctx.stroke(); ctx.setLineDash([]);
+  ctx.font = f(36,'',CH); ctx.fillStyle=C.GGD; ctx.fillText(T.badgeBig, bx+14, by+41); ctx.fillStyle='#FFFFFF'; ctx.fillText(T.badgeBig, bx+14, by+39);
+  ctx.font = f(15,900); ctx.fillText(T.badgeLine1, bx+14+bw1+10, by+25); ctx.fillText(T.badgeLine2, bx+14+bw1+10, by+42);
+  const firstNum = s => { const m = String(s||'').replace(/#\s*10/g,'').replace(/\d{1,2}:\d{2}/g,'').match(/\d+/); return m ? m[0] : null; };
+  const nums = [T.badgeBig, T.badgeLine1, T.step3, T.banner].map(firstNum).filter(Boolean);
+  if (new Set(nums).size > 1) warnings.push(['count', 'The number of punches is not the same everywhere (' + [...new Set(nums)].join(' and ') + '). Check the green box, step 3 and the red banner.']);
+  REGIONS.event = [hx+50, hy+47, evW+10, 21]; REGIONS.badge = [bx-4, by-4, bw+8, bh+8];
+  if (bx < titleEnd + 12) warnings.push(['badge', 'The green "Punch" box is too wide and runs into the title. Shorten its words.']);
+  if (hx + 54 + evW > bx - 10) warnings.push(['event', 'The line under the title is too long. Make it shorter.']);
+  // event day and hours tag (or footprints when blank) between title and badge
+  const gapL = titleEnd + 8, gapR = bx - 8, gapW = gapR - gapL, gapC = (gapL + gapR)/2;
+  const day = (T.eventDay||'').trim(), hrs = (T.eventHours||'').trim();
+  if (day || hrs){
+    ctx.font = f(13,900); const w1 = day ? ctx.measureText(day).width : 0; const w2 = hrs ? ctx.measureText(hrs).width : 0;
+    const tw = Math.max(w1, w2) + 22, th = (day && hrs) ? 38 : 22, ty = (day && hrs) ? hy + 5 : hy + 13;
+    REGIONS.when = [gapC - tw/2 - 4, ty - 4, tw + 8, th + 8];
+    rrect(ctx, gapC - tw/2, ty, tw, th, 12); ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.RED; ctx.setLineDash([5,4]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.textAlign = 'center';
+    if (day){ ctx.fillStyle = C.PINE; ctx.fillText(day, gapC, ty + 16); }
+    if (hrs){ ctx.fillStyle = C.RED; ctx.fillText(hrs, gapC, ty + (day ? 32 : 16)); }
+    ctx.textAlign = 'left';
+    if (tw > gapW) warnings.push(['when', 'The event day or hours are too long to fit beside the title. Use a short form like "Sat., Dec. 5" and "1:00–8:00 PM".']);
+  } else {
+    REGIONS.when = [gapC - 70, hy + 6, 140, 50];
+    if (gapW > 140){ const cx0 = gapC - 3*14; for(let i=0;i<4;i++) footprint(ctx, cx0 + i*28, hy+28 + (i%2? 8:-8), 24, 90 + (i%2?12:-12)); }
+  }
+
+  // stop boxes with punch circles on the paper edge
+  const brand = rng(3);
+  d.stops.forEach((s,i)=>{
+    const n = i+1, left = i < 5, row = i % 5, gold = n===10;
+    const y = BOX.top + row*(BOX.h+BOX.gap); REGIONS[i] = [left ? 2 : W-BOX.w-4, y-4, BOX.w+2, BOX.h+8];
+    const x = left ? 0 : W - BOX.w;
+    const border = (gold || n%2===0) ? C.RED : C.GGD;
+    const bg = gold ? '#FFF6D6' : (n%2 ? '#EEF8E4' : '#FFFFFF');
+    rrect(ctx, x, y, BOX.w, BOX.h, left ? [0,16,16,0] : [16,0,0,16]); ctx.fillStyle = bg; ctx.fill();
+    // border on the three inner sides only
+    ctx.save(); ctx.beginPath(); ctx.rect(left ? FUR : x-2, y-2, left ? BOX.w : BOX.w-FUR+2, BOX.h+4); ctx.clip();
+    rrect(ctx, x+1.5, y+1.5, BOX.w-3, BOX.h-3, left ? [0,14.5,14.5,0] : [14.5,0,0,14.5]); ctx.lineWidth=3; ctx.strokeStyle=border; ctx.stroke(); ctx.restore();
+    ctx.lineWidth=3; ctx.strokeStyle=border; ctx.beginPath();
+    if (left){ ctx.moveTo(0,y+1.5); ctx.lineTo(FUR+1,y+1.5); ctx.moveTo(0,y+BOX.h-1.5); ctx.lineTo(FUR+1,y+BOX.h-1.5); }
+    else { ctx.moveTo(W-FUR-1,y+1.5); ctx.lineTo(W,y+1.5); ctx.moveTo(W-FUR-1,y+BOX.h-1.5); ctx.lineTo(W,y+BOX.h-1.5); }
+    ctx.stroke();
+    // punch target
+    const cx = left ? TC : W - TC, cy = y + BOX.h/2;
+    ctx.beginPath(); ctx.arc(cx, cy, TR-1.5, 0, Math.PI*2); ctx.fillStyle='#FFFFFF'; ctx.fill();
+    ctx.setLineDash([4,3]); ctx.lineWidth=3; ctx.strokeStyle=border; ctx.stroke(); ctx.setLineDash([]);
+    icon(ctx, 'punch', cx-8, cy-8, 16, border, 2.2);
+    // text column
+    const colX = left ? TC+TR+8 : W - BOX.w + 8;
+    const colW = left ? BOX.w - colX - 8 : (W - TC - TR - 8) - colX;
+    ctx.font = f(13,900); const nameW = colW - 30;
+    const {lines, tooWide} = wrap(ctx, s.name || '', nameW);
+    const lh = 14, nameH = Math.max(24, lines.length*lh), blockH = nameH + 6 + 20, top = y + (BOX.h - blockH)/2;
+    badge(ctx, n, colX + 12, top + nameH/2, 24, brand);
+    ctx.fillStyle = C.PINE; ctx.textAlign='left';
+    const ty0 = top + nameH/2 - (lines.length*lh)/2 + 11;
+    lines.forEach((t,k)=> ctx.fillText(t, colX + 30, ty0 + k*lh));
+    icon(ctx, s.icon, colX, top + nameH + 6, 20, gold ? C.RED : C.GGD, 2.2);
+    ctx.font = f(12,800); ctx.fillStyle = C.RED; ctx.fillText(s.hours || '', colX + 26, top + nameH + 6 + 14);
+    if (!s.name || !s.name.trim()) warnings.push([i, 'Stop ' + n + ' needs a name.']);
+    else if (lines.length > 3 || tooWide) warnings.push([i, 'Stop ' + n + ': the name is too long for its box. Make it shorter.']);
+    ctx.font = f(12,800); if (ctx.measureText(s.hours||'').width > colW - 28) warnings.push([i, 'Stop ' + n + ': the hours are too long. Use a short form like 1:00–8:00.']);
+    if (!s.hours || !s.hours.trim()) warnings.push([i, 'Stop ' + n + ' needs its hours.']);
+  });
+
+  // map + step pills
+  drawMap(ctx, d);
+  const sy = 675, sw = (628-20)/3; const steps = [['clip',T.step1],['punch',T.step2],['gift',T.step3]];
+  steps.forEach(([ic,t],k)=>{
+    const x = 214 + k*(sw+10); REGIONS['step'+(k+1)] = [x-4, sy-4, sw+8, 52];
+    rrect(ctx, x, sy, sw, 44, 22); ctx.fillStyle = C.GGL; ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle=C.GG; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x+22, sy+22, 16, 0, Math.PI*2); ctx.fillStyle='#FFFFFF'; ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle=C.RED; ctx.stroke();
+    icon(ctx, ic, x+11, sy+11, 22, C.RED, 2.2);
+    ctx.font = f(13,900); ctx.fillStyle = C.PINE; const {lines, tooWide} = wrap(ctx, t || '', sw-56);
+    lines.forEach((l,j)=> ctx.fillText(l, x+46, sy+22 - (lines.length*14)/2 + 11 + j*14));
+    if (lines.length > 2 || tooWide) warnings.push(['step'+(k+1), 'Step ' + (k+1) + ' is too long; it must fit on two short lines.']);
+    if (!t || !t.trim()) warnings.push(['step'+(k+1), 'Step ' + (k+1) + ' is empty.']);
+  });
+
+  // red banner
+  const fx = FUR+18, fw = W-2*(FUR+18), fy = 732, fh = 46; REGIONS.banner = [fx-4, fy-4, fw+8, fh+8];
+  rrect(ctx, fx, fy, fw, fh, 14); ctx.fillStyle = C.RED; ctx.fill(); ctx.lineWidth=3; ctx.strokeStyle=C.RED; ctx.stroke();
+  rrect(ctx, fx+4, fy+4, fw-8, fh-8, 11); ctx.setLineDash([6,5]); ctx.strokeStyle='#FFFFFF'; ctx.stroke(); ctx.setLineDash([]);
+  const msg = T.banner || '';
+  const pill = (T.turnIn||'').trim();
+  ctx.font = f(22,'',CH); const mw = ctx.measureText(msg).width; ctx.font = f(18,900); const pw = ctx.measureText(pill).width + 28;
+  const total = 20 + 12 + mw + 12 + pw + 12 + 20; let cx2 = W/2 - total/2;
+  candycane(ctx, cx2, fy+6, 34); cx2 += 20 + 12;
+  ctx.font = f(22,'',CH); ctx.fillStyle='#FFFFFF'; ctx.textAlign='left'; ctx.fillText(msg, cx2, fy+31); cx2 += mw + 12;
+  rrect(ctx, cx2, fy+10, pw, 26, 13); ctx.fillStyle='#FFFFFF'; ctx.fill();
+  ctx.font = f(18,900); ctx.fillStyle = C.RED; ctx.fillText(pill, cx2+14, fy+30); cx2 += pw + 12;
+  candycane(ctx, cx2, fy+6, 34);
+  if (total > fw - 20) warnings.push(['banner', 'The red banner is too long. Shorten its sentence or the prize turn-in time.']);
+  if (!pill) warnings.push(['turnin', 'Add the prize turn-in time for the red banner.']);
+  if (!msg.trim()) warnings.push(['banner', 'The red banner sentence is empty.']);
+  ctx.restore();
+  return warnings;
+}
+
+/* ---------- page wiring ---------- */
+const canvas = document.getElementById('sheet');
+const PREVIEW_SCALE = 2;
+function render(){
+  canvas.width = W*PREVIEW_SCALE; canvas.height = H*PREVIEW_SCALE;
+  const ctx = canvas.getContext('2d'); ctx.setTransform(PREVIEW_SCALE,0,0,PREVIEW_SCALE,0,0);
+  const warnings = drawSheet(ctx, data);
+  if (focusKey !== null && REGIONS[focusKey]){
+    const [x,y,w,h] = REGIONS[focusKey];
+    ctx.save(); rrect(ctx, x, y, w, h, 10); ctx.lineWidth = 4; ctx.strokeStyle = '#1F6FD1'; ctx.setLineDash([]); ctx.stroke();
+    ctx.globalAlpha = 0.12; ctx.fillStyle = '#1F6FD1'; ctx.fill(); ctx.restore();
+  }
+  document.querySelectorAll('[data-warn]').forEach(el => { el.textContent=''; el.classList.add('hidden'); });
+  warnings.forEach(([i,t])=>{ document.querySelectorAll(`[data-warn="${i}"]`).forEach(el=>{ el.textContent = (el.textContent ? el.textContent + ' ' : '') + t; el.classList.remove('hidden'); }); });
+  const cm = document.getElementById('checkmsg');
+  if (warnings.length){ cm.textContent = 'Fix the ' + warnings.length + ' item' + (warnings.length>1?'s':'') + ' marked in red above before printing.'; cm.style.color = '#8A1C1C'; }
+  else { cm.textContent = 'Everything fits. Ready to print.'; cm.style.color = '#2F7A1A'; }
+  if (!zoomEl.classList.contains('hidden')) renderZoom();
+  persist();
+  return warnings;
+}
+const zoomEl = document.getElementById('zoom'), zoomCanvas = document.getElementById('zoomcanvas');
+function renderZoom(){
+  const s = 1700/W; zoomCanvas.width = Math.round(W*s); zoomCanvas.height = Math.round(H*s);
+  const z = zoomCanvas.getContext('2d'); z.setTransform(s,0,0,s,0,0); drawSheet(z, data);
+}
+function openZoom(msg){
+  document.getElementById('zoommsg').textContent = msg || 'Scroll to look around the sheet.';
+  zoomEl.classList.remove('hidden'); renderZoom(); document.getElementById('zoomclose').focus();
+}
+function closeZoom(){
+  zoomEl.classList.add('hidden');
+  if (moving >= 0){ moving = -1; canvas.classList.remove('picking'); zoomCanvas.classList.remove('picking'); document.querySelectorAll('button.move').forEach(x=>x.classList.remove('on')); document.getElementById('pickmsg').classList.add('hidden'); }
+}
+document.getElementById('zoomopen').addEventListener('click', ()=> openZoom());
+document.getElementById('zoomclose').addEventListener('click', closeZoom);
+document.addEventListener('keydown', e=>{ if (e.key === 'Escape' && !zoomEl.classList.contains('hidden')) closeZoom(); });
+document.getElementById('togglepv').addEventListener('click', (e)=>{
+  const pv = document.querySelector('.preview'); const c = pv.classList.toggle('collapsed');
+  e.target.textContent = c ? 'Show the sheet' : 'Hide the sheet'; e.target.setAttribute('aria-expanded', String(!c));
+});
+function buildForm(){
+  const host = document.getElementById('stops'); host.innerHTML = '';
+  const mv = document.getElementById('movebtns'); mv.innerHTML = '';
+  data.stops.forEach((s,i)=>{
+    const n = i+1; const div = document.createElement('div'); div.className = 'stop' + (n===10 ? ' gold' : '');
+    const opts = Object.entries(ICON_NAMES).map(([k,v])=>`<option value="${k}"${k===s.icon?' selected':''}>${v}</option>`).join('');
+    div.innerHTML = `<div class="head"><span class="num" aria-hidden="true">${n}</span><span class="title">Stop ${n}${n===10?' – prize table':''}</span></div>
+      <div class="row">
+        <label class="full" for="name${i}">Name of the stop<input type="text" id="name${i}" maxlength="40" autocomplete="off"></label>
+        <label for="hours${i}">Open hours<span class="hint">Like 1:00–8:00</span><input type="text" id="hours${i}" maxlength="20" autocomplete="off" placeholder="1:00–8:00"></label>
+        <label for="icon${i}">Little picture<span class="hint">Shown next to the hours</span><select id="icon${i}">${opts}</select></label>
+      </div>
+      <p class="warn hidden" data-warn="${i}" role="alert"></p>`;
+    host.appendChild(div);
+    const name = div.querySelector('#name'+i), hours = div.querySelector('#hours'+i), ic = div.querySelector('#icon'+i);
+    name.value = s.name; hours.value = s.hours;
+    name.addEventListener('input', ()=>{ s.name = name.value; render(); });
+    hours.addEventListener('input', ()=>{ s.hours = hours.value.replace(/-/g,'–'); render(); });
+    ic.addEventListener('change', ()=>{ s.icon = ic.value; render(); });
+    for (const el of [name, hours, ic]){ el.addEventListener('focus', ()=>{ focusKey = i; render(); }); el.addEventListener('blur', ()=>{ focusKey = null; render(); }); }
+    const b = document.createElement('button'); b.type='button'; b.className='move'; b.textContent = 'Move stop ' + n + ' on map';
+    b.addEventListener('click', ()=> startMove(i, b)); mv.appendChild(b);
+  });
+}
+const WORD_FIELDS = [
+  // [field, warning key, group, label, hint]
+  ['eventDay','when','Event day and times','Event day (optional)','Example: Saturday, Dec. 5. Shown in a small tag next to the title. Leave blank to leave it off.'],
+  ['eventHours','when','Event day and times','Event hours (optional)','Example: 1:00–8:00 PM. Shown under the day in the same tag.'],
+  ['turnIn','turnin','Event day and times','Prize turn-in time','Example: 2:00–5:30 PM. Shown in the white bubble on the red banner. Usually the same as Stop 10’s hours.'],
+  ['eventLine','event','Top of the sheet','Line under the big title','Example: Journey & JingleFest · Dunstable Town Center. It prints in capital letters.'],
+  ['badgeBig','badge','Top of the sheet','Green box (top right): big words','Example: Punch 7!'],
+  ['badgeLine1','badge','Top of the sheet','Green box: first small line','Example: Find 7 of 10'],
+  ['badgeLine2','badge','Top of the sheet','Green box: second small line','Example: and win a prize!'],
+  ['step1','step1','Under the map: three instructions in a row','Left instruction','Example: Find the clipboard'],
+  ['step2','step2','Under the map: three instructions in a row','Middle instruction','Example: Punch a hole in your box'],
+  ['step3','step3','Under the map: three instructions in a row','Right instruction','Example: 7 holes = a PRIZE!'],
+  ['banner','banner','Red banner at the bottom','Banner sentence','The prize turn-in time (set above) is added at the end by itself.']
+];
+function buildWords(){
+  const host = document.getElementById('words'); host.innerHTML = '';
+  let lastGroup = null;
+  WORD_FIELDS.forEach(([field, key, group, label, hint], idx)=>{
+    if (group !== lastGroup){ const h = document.createElement('h3'); h.className = 'group'; h.textContent = group; host.appendChild(h); lastGroup = group; }
+    const wrapEl = document.createElement('div'); wrapEl.style.marginTop = '10px';
+    const id = 'w-' + field;
+    wrapEl.innerHTML = `<label for="${id}">${label}<span class="hint">${hint}</span><input type="text" id="${id}" maxlength="${field==='banner'?120:80}" autocomplete="off"></label>`;
+    const next = WORD_FIELDS[idx+1];
+    if (!next || next[1] !== key){ const w = document.createElement('p'); w.className = 'warn hidden'; w.setAttribute('data-warn', key); w.setAttribute('role','alert'); wrapEl.appendChild(w); }
+    host.appendChild(wrapEl);
+    const inp = wrapEl.querySelector('input');
+    inp.value = field === 'eventLine' ? data.eventLine : data.texts[field];
+    inp.addEventListener('input', ()=>{ let v = inp.value; if (field === 'turnIn' || field === 'eventHours') v = v.replace(/(\d)\s*-\s*(\d)/g,'$1–$2'); if (field === 'eventLine') data.eventLine = v; else data.texts[field] = v; render(); });
+    inp.addEventListener('focus', ()=>{ focusKey = key === 'turnin' ? 'banner' : key; render(); });
+    inp.addEventListener('blur', ()=>{ focusKey = null; render(); });
+  });
+}
+document.getElementById('resetwords').addEventListener('click', ()=>{
+  if (!confirm('Put back the original words on the sheet? The stop names and hours stay as they are.')) return;
+  data.eventLine = DEFAULTS.eventLine; data.texts = clone(DEFAULTS.texts); buildWords(); render();
+});
+function startMove(i, btn){
+  document.querySelectorAll('button.move').forEach(x=>x.classList.remove('on'));
+  const msg = document.getElementById('pickmsg');
+  if (moving === i){ moving = -1; canvas.classList.remove('picking'); msg.classList.add('hidden'); return; }
+  moving = i; btn.classList.add('on'); canvas.classList.add('picking');
+  if (window.matchMedia('(max-width: 899px)').matches){
+    zoomCanvas.classList.add('picking');
+    openZoom('Scroll to the map, then tap where stop ' + (i+1) + ' will be.');
+    msg.textContent = 'Tap the new spot for stop ' + (i+1) + ' in the big view.'; msg.classList.remove('hidden'); return;
+  }
+  msg.textContent = 'Now click the spot on the sheet map where stop ' + (i+1) + ' will be. Press the button again to cancel.'; msg.classList.remove('hidden');
+}
+function pickAt(el, e){
+  if (moving < 0) return;
+  const r = el.getBoundingClientRect(); const ux = (e.clientX - r.left) * W / r.width, uy = (e.clientY - r.top) * H / r.height;
+  if (ux < MAP.x || ux > MAP.x+MAP.w || uy < MAP.y || uy > MAP.y+MAP.h){
+    const t = 'That spot is outside the map. Tap inside the map.';
+    document.getElementById('pickmsg').textContent = t; if (el === zoomCanvas) document.getElementById('zoommsg').textContent = t; return; }
+  zoomCanvas.classList.remove('picking'); if (el === zoomCanvas) zoomEl.classList.add('hidden');
+  const mx = MAP.vx + (ux - MAP.x)/MAP.k, my = MAP.vy + (uy - MAP.y)/MAP.k;
+  const s = data.stops[moving];
+  s.x = Math.round(Math.min(MAP.vx+MAP.vw-60, Math.max(MAP.vx+60, mx))); s.y = Math.round(Math.min(MAP.vy+MAP.vh-60, Math.max(MAP.vy+70, my)));
+  s.left = s.x > MAP.vx + MAP.vw - 160;
+  const n = moving + 1; moving = -1; canvas.classList.remove('picking');
+  document.querySelectorAll('button.move').forEach(x=>x.classList.remove('on'));
+  document.getElementById('pickmsg').textContent = 'Stop ' + n + ' moved. Check the map to be sure it is in the right place.';
+  render();
+}
+canvas.addEventListener('click', e => pickAt(canvas, e));
+zoomCanvas.addEventListener('click', e => pickAt(zoomCanvas, e));
+
+/* ---------- PDF: one 11 x 8.5 in page holding a 300 dpi picture of the sheet ---------- */
+function makePdf(jpegBytes, pxW, pxH){
+  const enc = new TextEncoder(); const parts = []; const offsets = []; let len = 0;
+  const push = (b)=>{ const u = typeof b === 'string' ? enc.encode(b) : b; parts.push(u); len += u.length; };
+  push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  const content = 'q 792 0 0 612 0 0 cm /Im0 Do Q';
+  const objs = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 792 612] /TrimBox [0 0 792 612] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>',
+    null,
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`
+  ];
+  for (let i=0;i<objs.length;i++){
+    offsets.push(len);
+    if (i===3){
+      push(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${pxW} /Height ${pxH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`);
+      push(jpegBytes); push('\nendstream\nendobj\n');
+    } else push(`${i+1} 0 obj\n${objs[i]}\nendobj\n`);
+  }
+  const xref = len;
+  let x = `xref\n0 ${objs.length+1}\n0000000000 65535 f \n`;
+  offsets.forEach(o=>{ x += String(o).padStart(10,'0') + ' 00000 n \n'; });
+  push(x + `trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, {type:'application/pdf'});
+}
+function saveBlob(blob, name){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+document.getElementById('download').addEventListener('click', async ()=>{
+  try { await document.fonts.ready; } catch(e) {}
+  const warnings = render();
+  if (warnings.length && !confirm('Some items are still marked in red. Download anyway?')) return;
+  const scale = 300/96; const c = document.createElement('canvas'); c.width = Math.round(W*scale); c.height = Math.round(H*scale);
+  const ctx = c.getContext('2d'); ctx.setTransform(scale,0,0,scale,0,0); drawSheet(ctx, data);
+  const url = c.toDataURL('image/jpeg', 0.92); const bin = atob(url.split(',')[1]); const bytes = new Uint8Array(bin.length);
+  for (let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  saveBlob(makePdf(bytes, c.width, c.height), 'Grinch-Scavenger-Hunt-print.pdf');
+});
+document.getElementById('save').addEventListener('click', ()=>{
+  saveBlob(new Blob([JSON.stringify(data, null, 2)], {type:'application/json'}), 'Grinch-Hunt-saved-changes.json');
+});
+document.getElementById('openbtn').addEventListener('click', ()=> document.getElementById('openfile').click());
+document.getElementById('openfile').addEventListener('change', (e)=>{
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = ()=>{ try { data = sanitize(JSON.parse(r.result)); buildForm(); buildWords(); render(); alert('Your saved changes are open.'); } catch(err){ alert('That file could not be opened. Choose the file named like Grinch-Hunt-saved-changes.json.'); } };
+  r.readAsText(file); e.target.value = '';
+});
+document.getElementById('reset').addEventListener('click', ()=>{
+  if (!confirm('Go back to the 2026 sheet? Your changes in this browser will be replaced.')) return;
+  data = clone(DEFAULTS); buildForm(); buildWords(); render();
+});
+
+buildForm(); buildWords(); render();
+const fs = document.getElementById('fontstatus');
+const fontLoads = ['46px Chewy','46px ChewyLocal','900 15px Nunito','900 15px NunitoLocal','800 15px Nunito','800 15px NunitoLocal','700 15px Nunito','700 15px NunitoLocal']
+  .map(s => document.fonts.load(s).catch(()=>[]));
+if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', ()=> render());
+Promise.race([ Promise.all(fontLoads), new Promise(r=>setTimeout(r, 6000)) ]).then(()=>{
+  render();
+  const ok = document.fonts.check('46px Chewy') && document.fonts.check('900 15px Nunito');
+  fs.textContent = ok ? '' : 'Note: the lettering fonts did not load from the internet, so some letters may look different. Connect to the internet and reopen this file before downloading the print file.';
+});
+</script>
+</body>
+</html>
