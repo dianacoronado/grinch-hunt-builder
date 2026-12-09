@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grinch Map Builder – UX mockup v2 (not the real site)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fbf6ea;color:#1d3b2a;font:20px/1.5 Nunito,system-ui,sans-serif}
+header{background:#2f7a1f;color:#fff;padding:14px 24px;font-size:26px;font-weight:800}
+.tag{background:#fff3c4;color:#1d3b2a;border-radius:6px;padding:2px 8px;font-size:13px;margin-left:10px;vertical-align:middle}
+main{max-width:720px;margin:0 auto;padding:20px 24px 60px}
+.prog{font-size:18px;font-weight:800;color:#3f4f36;margin-bottom:4px}
+.bar{height:10px;background:#e3dcc8;border-radius:5px;margin-bottom:18px}.bar i{display:block;height:100%;background:#3da52a;border-radius:5px}
+h1{font-size:32px;margin:0 0 8px;line-height:1.2}
+p{margin:0 0 14px}
+.sheet{border:2px solid #bfb79f;border-radius:10px;background:#e9efe0;height:170px;display:flex;align-items:center;justify-content:center;text-align:center;color:#4a5a3f;font-size:16px;padding:10px;margin:14px 0}
+.big{display:block;width:100%;min-height:68px;margin:0 0 12px;border:2px solid #2f7a1f;border-radius:14px;background:#fff;color:#1d5a12;font:inherit;font-weight:800;font-size:22px;cursor:pointer;text-align:left;padding:10px 20px}
+.big small{display:block;font-weight:600;font-size:17px;color:#3f4f36}
+.big:hover{background:#eaf3de}
+.nav{display:flex;gap:12px;margin-top:22px}
+.nav button{flex:1;min-height:64px;border-radius:14px;font:inherit;font-weight:800;font-size:22px;cursor:pointer}
+.back{background:#fff;border:2px solid #8a9a80;color:#1d3b2a}
+.next{background:#2f7a1f;border:2px solid #2f7a1f;color:#fff}
+.red{background:#c0282d;border-color:#c0282d}
+label{display:block;font-weight:800;margin:12px 0 4px}
+.hint{font-size:17px;color:#3f4f36;font-weight:600;margin:0 0 6px}
+input{width:100%;height:56px;font:inherit;font-size:22px;border:2px solid #8a9a80;border-radius:10px;padding:0 12px;background:#fff;color:#1d3b2a}
+input:focus{outline:4px solid #2f6fd0;outline-offset:1px}
+input.bad{border-color:#c0282d}
+.ok{color:#1d6a12;font-weight:800;font-size:18px;margin-top:4px}
+.warn{color:#7a1317;background:#fdeaea;border:2px solid #c0282d;border-radius:10px;padding:8px 12px;font-weight:800;font-size:18px;margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chips button{min-height:52px;padding:0 16px;border:2px solid #bfb79f;border-radius:26px;background:#fff;font:inherit;font-size:18px;font-weight:700;cursor:pointer}
+.chips button.on{border-color:#2f7a1f;background:#eaf3de}
+.sm{font-size:18px}
+</style></head><body>
+<header>Grinch Hunt Sheet Maker <span class="tag">UX MOCKUP v2</span></header>
+<main id="m"></main>
+<script>
+const S=[["Wickham & Willoughby","1:00–8:00 PM","Book"],["Library","1:00–6:00 PM","Gift"],["Town Hall","1:00–8:00","Cocoa mug"],["Fire Station","1:00–8:00 PM","Star"],["Church Hall","1:00–8:00 PM","Santa hat"],["Bakery","1:00–7:00 PM","Gingerbread man"],["Hardware Store","1:00–8:00 PM","Truck with tree"],["School","1:00–6:00 PM","Clipboard"],["Post Office","1:00–5:00 PM","Camera"],["Prize table","2:00–5:30 PM","Prize ribbon"]];
+const PICS=["Book","Gift","Cocoa mug","Gingerbread man","Dip bowl","Santa hat","Star","Truck with tree","Paint palette","Prize ribbon","Camera","Christmas tree","Clipboard"];
+let step=0,stop=0,erase=false;
+const m=document.getElementById('m');
+const total=14; // welcome + 10 stops + words + check + print/save
+function prog(n,label){return `<div class="prog">${label}</div><div class="bar"><i style="width:${Math.round(n/total*100)}%"></i></div>`}
+const sheet=t=>`<div class="sheet">${t||'Your sheet shows here and changes as you type.'}</div>`;
+function nav(back,next,nextLabel,red){return `<div class="nav">${back!==null?`<button class="back" onclick="go(${back})">‹ Back</button>`:''}<button class="next ${red?'red':''}" onclick="go(${next})">${nextLabel||'Next ›'}</button></div>`}
+function go(n){step=n;draw()}
+function draw(){
+ let h='';
+ if(step==0){
+  h=`<h1>Welcome. Let's update this year's sheet.</h1><p>We'll go one step at a time. Nothing is changed until you type, and you can always press Back.</p>
+  <button class="big" onclick="go(1)">Start with the stops<small>Names and hours of the 10 places</small></button>
+  <button class="big" onclick="go(11)">Only change the day or prize time<small>Skip the stops</small></button>
+  <button class="big" onclick="go(13)">Open a copy I saved before<small>A file saved on this computer</small></button>`;
+ } else if(step>=1&&step<=10){
+  const i=step-1,[n,hrs,pic]=S[i];const bad=!parseHours(hrs)||parseHours(hrs).text!==hrs;
+  h=prog(step,`Step ${step} of 10: the stops`)+`<h1>Stop ${step}${step==10?' (the prize table)':''}</h1>
+  ${sheet(`Stop ${step} is outlined in blue on the sheet`)}
+  <label for="n">Name of the place</label><input id="n" value="${n.replace(/&/g,'&amp;')}">
+  <label for="h">Open hours</label><div class="hint">Example: 1:00–8:00 PM</div><input id="h" class="${bad?'bad':''}" value="${hrs}" oninput="chk(this)">
+  <div id="f">${say(hrs)}</div>
+  <label>Little picture next to the hours</label><div class="hint">Now showing: <b>${pic}</b></div>
+  <details><summary style="min-height:56px;display:flex;align-items:center;font-weight:800;cursor:pointer;color:#1d5a12;text-decoration:underline">Change the picture</summary><div class="chips">${PICS.map(p=>`<button class="${p==pic?'on':''}">${p}</button>`).join('')}</div></details>
+  ${nav(step-1,step+1,step==10?'Next: the words ›':'Next stop ›')}${step<10?`<p style="text-align:center;margin-top:18px"><a href="#" style="font-size:19px;font-weight:800;color:#1d5a12" onclick="go(11);return false">I'm done with the stops. Skip to the words ›</a></p>`:''}`;
+ } else if(step==11){
+  h=prog(11,'Step 11: the words')+`<h1>The day and prize time</h1>${sheet()}
+  <label>Day of the event</label><div class="hint">Optional. Example: Saturday, Dec. 5</div><input value="Saturday, Dec. 5">
+  <label>Prize turn-in time</label><div class="hint">Example: 2:00–5:30 PM</div><input value="2:00–5:30 PM">
+  <p class="sm" style="margin-top:14px">The other sentences on the sheet are already written. Want to change them too?</p>
+  <details><summary style="min-height:56px;display:flex;align-items:center;font-weight:800;cursor:pointer;color:#1d5a12;text-decoration:underline">Yes, show me the other sentences</summary><p class="sm">(The remaining text boxes appear here, each labelled by where it prints.)</p></details>
+  ${nav(10,12)}`;
+ } else if(step==12){
+  h=prog(12,'Step 12: check it')+`<h1>Let's check the sheet</h1>${sheet('Full-size sheet, with anything that does not fit marked in red.')}
+  <div class="warn">1 thing to fix: Stop 3 hours need AM or PM.</div>
+  <button class="big" style="margin-top:12px" onclick="go(3)">Fix Stop 3<small>Takes you straight there</small></button>
+  <details style="margin-top:6px"><summary style="min-height:56px;display:flex;align-items:center;font-weight:800;cursor:pointer;color:#1d5a12;text-decoration:underline">A stop moved to a different place on the map?</summary><p class="sm">You'd choose the stop, then touch its new spot on the sheet.</p></details>
+  ${nav(11,13,'Next: print ›')}`;
+ } else {
+  h=prog(13,'Last step: print and save')+`<h1>Your sheet is ready</h1>
+  <button class="big" style="background:#c0282d;border-color:#c0282d;color:#fff;min-height:84px;font-size:26px;text-align:center">Get the print file</button>
+  <p class="sm">Take it to Staples. Ask for: <b>Letter size, Landscape, Scale to Fit OFF</b>, white 110 lb cardstock. Order one test copy first.</p>
+  <h1 style="font-size:26px;margin-top:26px">Keep it for next year</h1>
+  <p class="sm">Save a copy on this computer, so you or someone else can start from it next year.</p>
+  <button class="big">Save a copy on this computer</button>
+  <button class="big">Open a copy I saved before</button>
+  <details><summary style="min-height:56px;display:flex;align-items:center;cursor:pointer;color:#4a4a40;font-weight:700">Start over with the original 2026 sheet</summary>
+   <div class="warn" style="background:#fdeaea">This erases your changes. Save a copy first if you want them back.<div class="nav"><button class="back" style="border-color:#c0282d;color:#7a1317">Yes, erase them</button><button class="next" onclick="this.closest('details').open=false">No, keep them</button></div></div></details>
+  ${nav(12,0,'Back to the start')}`;
+ }
+ m.innerHTML=h;window.scrollTo(0,0);
+}
+function parseHours(s){
+ s=s.toLowerCase().replace(/\./g,'').replace(/noon/g,'12:00 pm').replace(/midnight/g,'12:00 am').trim();
+ const parts=s.split(/\s*(?:–|—|-|to|until|till)\s*/);
+ if(parts.length!=2)return null;
+ const t=p=>{const m=p.trim().match(/^(\d{1,2}):?(\d{2})?\s*(a|p)?m?$/);if(!m)return null;const h=+m[1],mi=m[2]?+m[2]:0;if(h>23||mi>59)return null;return{h,mi,ap:m[3]||null,sure:!!m[3]||h>=13||h==0}};
+ const a=t(parts[0]),b=t(parts[1]);if(!a||!b)return null;
+ let guessed=false;
+ const to24=(x,ap)=>ap=='p'?(x.h%12)+12:ap=='a'?x.h%12:x.h;
+ let A,B;
+ if(a.sure&&b.sure||(a.h>=13||b.h>=13)){A=to24(a,a.ap);B=to24(b,b.ap)}
+ else{
+  const e=b.ap||(a.ap?a.ap:'p');if(!b.ap&&!a.ap)guessed=true;
+  B=to24(b,e);const a12=a.h%12,b12=b.h%12;
+  const sa=a.ap||((a12>b12&&a12!=0&&!b.ap)||(a12>b12&&b.ap)?(e=='p'?'a':'p'):e);
+  if(!a.ap&&!b.ap&&a12==0)guessed=true;
+  A=to24(a,sa);
+ }
+ if(!a.ap&&!b.ap&&!(a.h>=13||b.h>=13))guessed=true;
+ const f=(h24,mi)=>({t:((h24%12)||12)+':'+String(mi).padStart(2,'0'),ap:h24>=12?'PM':'AM'});
+ const x=f(A,a.mi),y=f(B,b.mi);
+ const text=x.ap==y.ap?x.t+'–'+y.t+' '+y.ap:x.t+' '+x.ap+'–'+y.t+' '+y.ap;
+ if(B*60+b.mi<=A*60+a.mi)return{bad:'end'};
+ return{text,guessed};
+}
+function say(v){
+ const r=parseHours(v);
+ if(!r)return "<div class='warn'>I couldn't read that. Try something like 1:00–8:00 PM, or 13:00–20:00.</div>";
+ if(r.bad)return '<div class="warn">The closing time is before the opening time. Please check it.</div>';
+ if(r.text===v.trim())return '<div class="ok">✓ That looks good.</div>';
+ return `<div class="ok" style="background:#eaf3de;border:2px solid #2f7a1f;border-radius:10px;padding:8px 12px">${r.guessed?'I guessed afternoon. Is this right?':'I read that as:'} <b>${r.text}</b><br><button class="big" style="min-height:52px;font-size:19px;margin:8px 0 0;width:auto" onclick="useIt('${r.text}')">Yes, use ${r.text}</button></div>`;
+}
+function useIt(t){const el=document.getElementById('h');el.value=t;chk(el)}
+function chk(el){const r=parseHours(el.value);el.className=(!r||r.bad)?'bad':'';document.getElementById('f').innerHTML=say(el.value)}
+draw();
+</script></body></html>

@@ -9,3 +9,15 @@ What's next, updated December 9, 2026. Item numbers are stable (commits say "roa
 | 1 | **Done** (Dec 9). Host on GitHub Pages: https://dianacoronado.github.io/grinch-hunt-builder/ | Implementation | S |
 | 2 | Download a PDF from the live site and do a real Staples test print (Letter, Landscape, Scale to Fit OFF); check the punch reaches every circle | Diana; **Bug and print check** to list what to look at | S |
 | 3 | The Pages workflow's actions run on Node 20, which GitHub is retiring: move to the current major versions (checkout@v5, setup-python, configure-pages, upload-pages-artifact, deploy-pages) | Implementation | S |
+
+## Next: easier for first-time volunteers (UX and planning, Dec 9)
+
+Reviewed the live site as a first-time volunteer. The mockup is [mockups/guided-flow.html](mockups/guided-flow.html): open it in a browser (it is a static page, not the real site). Each row below needs Diana's OK before Implementation builds it, then a test with one real retired volunteer before the push.
+
+| # | Item | Owner | Effort |
+|---|---|---|---|
+| 4 | **Sheet preview is at the very bottom of the page on tablets and small laptops (about 1024 px wide).** Show it beside or above the form at that width too. Do this even if the guided flow (#5) never happens | Implementation | S |
+| 5 | **Guided flow, one question per screen** (welcome, 10 stops one at a time, words, check, print and save): big text, Back and Next, progress bar, no icon-only buttons, "Skip to the words" on each stop. Open question: how to show the real sheet on each screen without long phone screens | UX and planning (design), then Implementation | L |
+| 6 | **Forgiving hours parser:** accepts 24-hour time (13:00–20:00), "1pm to 8pm", "1 p.m.", "noon", and shows it back ("I read that as 1:00–8:00 PM", "I guessed afternoon, is this right?") with a "Yes, use that" button. Never changes the text silently. Use one hours format everywhere (with AM or PM). Reuse for event hours and prize turn-in time. Reference code is in the mockup; known wrinkle: `5-2` reads as 5:00 AM–2:00 PM. Old saved files must still load (`sanitize()`) | Implementation; **Bug and print check** to test odd inputs | M |
+| 7 | **Plainer save and start-over wording:** "Save a copy on this computer" and "Open a copy I saved before" instead of "Save my changes" and "Open saved changes"; "Start over" becomes a small link that asks before erasing. Check what Start over does today and whether it already asks | Implementation | S |
+| 8 | **Tuck away "Move a stop on the map"** behind one line ("A stop moved to a different place on the map?") and the 13 picture choices behind "Change the picture". Needed only if the guided flow (#5) is not built | Implementation | S |
