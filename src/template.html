@@ -16,8 +16,8 @@ header.top{background:var(--green);color:#fff;padding:18px 24px}
 header.top h1{margin:0;font:400 40px/1.05 Chewy,ChewyLocal,cursive;letter-spacing:1px}
 header.top p{margin:6px 0 0;font-size:18px;font-weight:700;max-width:70ch}
 .wrap{display:flex;flex-wrap:wrap;gap:24px;padding:20px 24px 60px;align-items:flex-start}
-.editor{flex:1 1 440px;min-width:0;max-width:640px;display:flex;flex-direction:column;gap:18px}
-.preview{flex:999 1 560px;min-width:0;position:sticky;top:12px;display:flex;flex-direction:column;gap:10px}
+.editor{flex:1 1 420px;min-width:0;max-width:640px;display:flex;flex-direction:column;gap:18px}
+.preview{flex:999 1 380px;min-width:0;position:sticky;top:12px;display:flex;flex-direction:column;gap:10px}
 .card{background:#fff;border:2px solid var(--line);border-radius:16px;padding:18px}
 .card h2{margin:0 0 6px;font-size:22px;font-weight:900}
 .card p{margin:0 0 10px}
@@ -67,6 +67,8 @@ canvas#sheet.picking{cursor:crosshair;outline:4px solid #3A86C8}
   .preview{order:-1;position:sticky;top:0;z-index:5;background:var(--cream);padding:8px 0 6px;width:100%;flex:none;border-bottom:2px solid var(--line)}
   .preview .small{display:none}
   .pvbar{display:flex}
+  body.s-check .preview{position:static;border-bottom:0}
+  body.s-check canvas#sheet{max-height:none;width:100%}
   canvas#sheet{max-height:32vh;width:auto;max-width:100%;margin:0 auto;display:block}
   .preview.collapsed canvas#sheet{display:none}
   header.top{padding:14px 14px}
@@ -82,6 +84,35 @@ canvas#sheet.picking{cursor:crosshair;outline:4px solid #3A86C8}
 }
 details summary{cursor:pointer;font-weight:900;font-size:19px}
 .status{font-weight:800}
+summary{min-height:48px;display:flex;align-items:center}
+button.linkbtn{border:0;background:none;color:var(--green);text-decoration:underline;font-weight:800;padding:8px}
+button.linkbtn:hover{background:none;color:#1d5a12}
+button.choice{display:block;width:100%;text-align:left;min-height:68px;font-size:22px;padding:10px 20px;margin-top:12px}
+button.choice small{display:block;font-weight:600;font-size:17px;color:#3D4A44}
+.prog{font-size:19px;font-weight:900;color:#3D4A44}
+.bar{height:10px;background:#E3DCC8;border-radius:5px;margin:4px 0 0}
+.bar i{display:block;height:100%;background:var(--lime);border-radius:5px;width:0}
+.nav{display:flex;gap:12px}
+.nav button{flex:1;min-height:64px;font-size:22px}
+.nav button.primary{background:var(--green);color:#fff}
+.hnote{margin-top:6px;font-weight:800;font-size:17px}
+.hnote.ok{color:#2F7A1A}
+.hnote.sug{background:var(--pale);border:2px solid var(--green);border-radius:10px;padding:8px 12px}
+.hnote button{display:block;margin-top:8px}
+.fixrow{margin-top:10px}
+.fixrow button{margin-top:8px}
+body:not(.guided) .gonly,body:not(.guided) #morewords>summary{display:none}
+body.guided .aonly,.off{display:none!important}
+body.guided{font-size:20px}
+body.guided label{font-size:20px}
+body.guided .hint{font-size:17px}
+body.guided input[type=text],body.guided select{font-size:22px;min-height:56px}
+body.guided .row{grid-template-columns:minmax(0,1fr)}
+body.guided .card h2{font-size:28px}
+body.guided .warn,body.guided .ok{font-size:18px}
+body.guided button{font-size:20px}
+body.guided button.big{font-size:22px}
+body.guided .pvbar button{font-size:16px;min-height:44px}
 </style>
 </head>
 <body>
@@ -92,24 +123,34 @@ details summary{cursor:pointer;font-weight:900;font-size:19px}
 <div class="wrap">
 <main class="editor">
 
-<section class="card" aria-labelledby="howto">
+<section class="card gonly" id="welcome" data-steps="0" aria-labelledby="welcomeh">
+<h2 id="welcomeh">Welcome. Let’s update this year’s sheet.</h2>
+<p>We’ll go one step at a time. Nothing is printed until you ask for the print file, and you can always press Back.</p>
+<button type="button" class="choice" id="startstops">Start with the stops<small>Names and hours of the 10 places</small></button>
+<button type="button" class="choice" id="startwords">Only change the day or prize time<small>Skip the stops</small></button>
+<button type="button" class="choice" id="startopen">Open a copy I saved before<small>A file saved on this computer</small></button>
+</section>
+
+<div class="gonly" id="progress" data-steps="1-13"><div class="prog" id="proglabel"></div><div class="bar"><i id="progbar"></i></div></div>
+
+<section class="card aonly" aria-labelledby="howto">
 <h2 id="howto">How to use this</h2>
 <ol class="steps">
 <li>Type new names or hours in the boxes below. To change the event day, the prize turn-in time, or how the hunt is described, use <b>Words and event times on the sheet</b>. The sheet preview changes as you type.</li>
 <li>Fix anything marked in <b style="color:#8A1C1C">red</b>.</li>
 <li>Press <b>Download print file</b> at the bottom. Send that file to Staples.</li>
-<li>Press <b>Save my changes</b> so next year starts from your version.</li>
+<li>Press <b>Save a copy on this computer</b> so next year starts from your version.</li>
 </ol>
 <p class="small" id="fontstatus"></p>
 </section>
 
-<section class="card" aria-labelledby="stopsh">
-<h2 id="stopsh">The 10 stops</h2>
-<p class="small">Stops 1–5 are on the left side of the sheet, 6–10 on the right. Click in a box and that stop is outlined in <b style="color:#1F6FD1">blue</b> on the sheet. Stop 10 is the prize table. The prize turn-in time in the red banner is set separately under <b>Words on the sheet</b>.</p>
+<section class="card" data-steps="1-10" aria-labelledby="stopsh">
+<h2 id="stopsh" class="aonly">The 10 stops</h2>
+<p class="small aonly">Stops 1–5 are on the left side of the sheet, 6–10 on the right. Click in a box and that stop is outlined in <b style="color:#1F6FD1">blue</b> on the sheet. Stop 10 is the prize table. The prize turn-in time in the red banner is set separately under <b>Words on the sheet</b>.</p>
 <div id="stops"></div>
 </section>
 
-<section class="card" aria-labelledby="wordsh">
+<section class="card" data-steps="11" aria-labelledby="wordsh">
 <h2 id="wordsh">Words and event times on the sheet</h2>
 <p class="small">These sentences explain the hunt to families. Click in a box and the matching spot on the sheet is outlined in <b style="color:#1F6FD1">blue</b>.</p>
 <p class="warn hidden" data-warn="count" role="alert"></p>
@@ -117,33 +158,42 @@ details summary{cursor:pointer;font-weight:900;font-size:19px}
 <div class="btnrow" style="margin-top:12px"><button type="button" id="resetwords">Put back the original words</button></div>
 </section>
 
-<section class="card" aria-labelledby="advh">
+<section class="card gonly" data-steps="12" aria-labelledby="checkh">
+<h2 id="checkh">Let’s check the sheet</h2>
+<p class="small">Anything that does not fit is listed here. The sheet is shown full size.</p>
+<div id="checklist" role="status"></div>
+</section>
+
+<section class="card" data-steps="12" aria-labelledby="advh">
 <details id="adv">
-<summary id="advh">Move a stop on the map (only if a stop changed places)</summary>
+<summary id="advh">A stop moved to a different place on the map?</summary>
 <p style="margin-top:10px">Press <b>Move on map</b> for the stop, then click (or tap) the spot on the sheet's map where its clipboard will be. On a phone, a big view opens so you can tap the spot. The street map itself does not change.</p>
 <div class="btnrow" id="movebtns"></div>
 <p class="banner hidden" id="pickmsg" role="status"></p>
 </details>
 </section>
 
-<section class="card" aria-labelledby="dlh">
+<section class="card" data-steps="13" aria-labelledby="dlh">
 <h2 id="dlh">Get the print file</h2>
 <p class="status" id="checkmsg" role="status"></p>
 <button class="big" id="download" type="button">Download print file (PDF)</button>
 <p class="small" style="margin-top:10px">At Staples: Letter size, Landscape, <b>Scale to Fit OFF</b>, white 110 lb cardstock. Order one test copy first and try the tree punch on it.</p>
 </section>
 
-<section class="card" aria-labelledby="keeph">
-<h2 id="keeph">Keep your work</h2>
+<section class="card" data-steps="13" aria-labelledby="keeph">
+<h2 id="keeph">Keep it for next year</h2>
 <p>Your changes stay in this browser on this computer. To keep them for next year or give them to someone else, save a copy.</p>
 <div class="btnrow">
-<button type="button" id="save">Save my changes</button>
-<button type="button" id="openbtn">Open saved changes</button>
-<button type="button" id="reset">Start over from the 2026 sheet</button>
+<button type="button" id="save">Save a copy on this computer</button>
+<button type="button" id="openbtn">Open a copy I saved before</button>
 </div>
+<p style="margin:10px 0 0"><button type="button" class="linkbtn" id="reset">Start over with the original 2026 sheet</button></p>
 <input type="file" id="openfile" accept=".json,application/json" class="hidden">
 </section>
 
+<div class="nav gonly" id="nav" data-steps="1-13"><button type="button" id="back">Back</button><button type="button" class="primary" id="next">Next</button></div>
+<p class="gonly" id="skipwrap" data-steps="1-9" style="text-align:center;margin:0"><button type="button" class="linkbtn" id="skip">I’m done with the stops. Skip to the words</button></p>
+<p style="text-align:center;margin:0"><button type="button" class="linkbtn" id="modetoggle"></button></p>
 </main>
 <section class="preview" aria-label="Preview of the printed sheet">
 <div class="pvbar"><button type="button" id="togglepv" aria-expanded="true">Hide the sheet</button><button type="button" id="zoomopen">See the sheet bigger</button></div>
@@ -169,22 +219,22 @@ const DEFAULTS = {
     eventDay: '', eventHours: '', turnIn: '2:00–5:30 PM'
   },
   stops: [
-    {name:'Wickham & Willoughby', hours:'1:00–8:00', icon:'book',   x:965,  y:275,  left:false},
-    {name:'Mirabelle Farm',       hours:'1:00–8:00', icon:'gift',   x:578,  y:585,  left:false},
-    {name:'Farmhouse Cafe',       hours:'3:30–8:00', icon:'cup',    x:362,  y:860,  left:false},
-    {name:'Gingerbread Houses',   hours:'1:30–6:30', icon:'ginger', x:1110, y:1030, left:true},
-    {name:'Dip Cook-Off',         hours:'4:00–6:00', icon:'bowl',   x:1236, y:1035, left:false},
-    {name:'Photos with Santa',    hours:'4:00–5:30', icon:'hat',    x:1228, y:812,  left:false},
-    {name:'Journey Entrance',     hours:'4:30–6:30', icon:'star',   x:1430, y:800,  left:false},
-    {name:'Tully Truck',          hours:'4:00–7:00', icon:'truck',  x:1130, y:1140, left:false},
-    {name:'Craft Fair',           hours:'1:30–5:30', icon:'brush',  x:1100, y:1415, left:false},
-    {name:'Mid-Way Prize Table',  hours:'2:00–5:30', icon:'ribbon', x:1015, y:1210, left:true}
+    {name:'Wickham & Willoughby', hours:'1:00–8:00 PM', icon:'book',   x:965,  y:275,  left:false},
+    {name:'Mirabelle Farm',       hours:'1:00–8:00 PM', icon:'gift',   x:578,  y:585,  left:false},
+    {name:'Farmhouse Cafe',       hours:'3:30–8:00 PM', icon:'cup',    x:362,  y:860,  left:false},
+    {name:'Gingerbread Houses',   hours:'1:30–6:30 PM', icon:'ginger', x:1110, y:1030, left:true},
+    {name:'Dip Cook-Off',         hours:'4:00–6:00 PM', icon:'bowl',   x:1236, y:1035, left:false},
+    {name:'Photos with Santa',    hours:'4:00–5:30 PM', icon:'hat',    x:1228, y:812,  left:false},
+    {name:'Journey Entrance',     hours:'4:30–6:30 PM', icon:'star',   x:1430, y:800,  left:false},
+    {name:'Tully Truck',          hours:'4:00–7:00 PM', icon:'truck',  x:1130, y:1140, left:false},
+    {name:'Craft Fair',           hours:'1:30–5:30 PM', icon:'brush',  x:1100, y:1415, left:false},
+    {name:'Mid-Way Prize Table',  hours:'2:00–5:30 PM', icon:'ribbon', x:1015, y:1210, left:true}
   ]
 };
 const ICON_NAMES = {book:'Book', gift:'Gift', cup:'Cocoa mug', ginger:'Gingerbread man', bowl:'Dip bowl', hat:'Santa hat', star:'Star', truck:'Truck with tree', brush:'Paint palette', ribbon:'Prize ribbon', camera:'Camera', tree:'Christmas tree', clip:'Clipboard'};
 const STORE_KEY = 'grinch-hunt-builder-v1';
 let data = load();
-let moving = -1;
+let moving = -1, step = 0, guided = true, stickyKey = null;
 
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 function load(){
@@ -208,6 +258,42 @@ function sanitize(d){
   }
   return out;
 }
+
+/* ---------- hours parser: "1pm to 8pm", "13:00-20:00", "noon-4", "1-8" -> 1:00–8:00 PM ---------- */
+// Returns {text, guessed} (guessed = no AM/PM was typed), {bad:true} (closing before opening), or null (can't read it).
+function parseHours(raw){
+  const s = String(raw||'').toLowerCase().replace(/\./g,'').replace(/noon/g,'12:00 pm').replace(/midnight/g,'12:00 am').trim();
+  const parts = s.split(/\s*(?:[–—-]|\bto\b|\buntil\b|\btill\b)\s*/);
+  if (parts.length !== 2) return null;
+  const t = p => { const m = p.match(/^(\d{1,2})(?::?(\d{2}))?\s*(?:([ap])m?)?$/); if (!m) return null;
+    const h = +m[1], mi = m[2] ? +m[2] : 0; return (mi > 59 || h > 23 || (m[3] && (h > 12 || h === 0))) ? null : {h, mi, ap: m[3] || null}; };
+  const a = t(parts[0]), b = t(parts[1]); if (!a || !b) return null;
+  const to24 = (x, ap) => (x.h % 12) + (ap === 'p' ? 12 : 0), other = ap => ap === 'p' ? 'a' : 'p';
+  let A, B, guessed = false;
+  if (a.h >= 13 || b.h >= 13 || a.h === 0 || b.h === 0){            // 24-hour clock
+    A = a.ap ? to24(a, a.ap) : a.h; B = b.ap ? to24(b, b.ap) : b.h;
+    if (!a.ap && a.h >= 1 && a.h <= 12 && b.h >= 13){ guessed = true; A = to24(a, 'p'); if (A >= B) A = a.h % 12; }
+    if (!b.ap && b.h >= 1 && b.h <= 12 && a.h >= 13){ guessed = true; B = to24(b, 'p'); }
+  } else if (a.ap && b.ap){ A = to24(a, a.ap); B = to24(b, b.ap); }
+  else if (b.ap){ B = to24(b, b.ap); A = to24(a, b.ap); if (A >= B) A = to24(a, other(b.ap)); }
+  else if (a.ap){ A = to24(a, a.ap); B = to24(b, a.ap); if (B <= A) B = to24(b, 'p'); }
+  else {                                                              // no AM/PM at all: afternoon, unless that runs backwards
+    guessed = true; A = to24(a, 'p'); B = to24(b, 'p');
+    if (B <= A){ const A2 = to24(a, 'a'); if (A2 >= 6 && A2 < B) A = A2; }   // "10-4" is 10 AM-4 PM, but "5-2" is not readable
+  }
+  if (B*60 + b.mi <= A*60 + a.mi) return {bad:true};
+  const fmt = (h, mi) => ((h % 12) || 12) + ':' + String(mi).padStart(2,'0'), ap = h => h >= 12 ? 'PM' : 'AM';
+  return {guessed, text: ap(A) === ap(B) ? fmt(A,a.mi) + '–' + fmt(B,b.mi) + ' ' + ap(B) : fmt(A,a.mi) + ' ' + ap(A) + '–' + fmt(B,b.mi) + ' ' + ap(B)};
+}
+// k: empty | ok (already in the standard form) | suggest | bad
+function hoursState(raw){
+  const v = String(raw||'').trim().replace(/-/g,'–'); if (!v) return {k:'empty'};
+  const r = parseHours(v);
+  if (!r) return {k:'bad', msg:'I couldn’t read that. Try something like 1:00–8:00 PM.'};
+  if (r.bad) return {k:'bad', msg:'The closing time is before the opening time. Please check it.'};
+  return r.text === v ? {k:'ok'} : {k:'suggest', text:r.text, guessed:r.guessed};
+}
+const hoursOk = raw => hoursState(raw).k === 'ok';
 
 /* ---------- colours & fonts ---------- */
 const C = {RED:'#B8282A',RED2:'#D9473A',CREAM:'#FBF7EE',GOLD:'#E8B931',GOLD2:'#F2C94C',GG:'#5DB83A',GGD:'#2F7A1A',GGL:'#E7F5DC',LIME:'#7BD13F',PINE:'#1E4636',GRASS:'#DCE9D5'};
@@ -506,6 +592,7 @@ function drawSheet(ctx, d){
     if (day){ ctx.fillStyle = C.PINE; ctx.fillText(day, gapC, ty + 16); }
     if (hrs){ ctx.fillStyle = C.RED; ctx.fillText(hrs, gapC, ty + (day ? 32 : 16)); }
     ctx.textAlign = 'left';
+    if (hrs && !hoursOk(hrs)) warnings.push(['when', 'The event hours need a check. Use a form like 1:00–8:00 PM.']);
     if (tw > gapW) warnings.push(['when', 'The event day or hours are too long to fit beside the title. Use a short form like "Sat., Dec. 5" and "1:00–8:00 PM".']);
   } else {
     REGIONS.when = [gapC - 70, hy + 6, 140, 50];
@@ -547,8 +634,9 @@ function drawSheet(ctx, d){
     ctx.font = f(12,800); ctx.fillStyle = C.RED; ctx.fillText(s.hours || '', colX + 26, top + nameH + 6 + 14);
     if (!s.name || !s.name.trim()) warnings.push([i, 'Stop ' + n + ' needs a name.']);
     else if (lines.length > 3 || tooWide) warnings.push([i, 'Stop ' + n + ': the name is too long for its box. Make it shorter.']);
-    ctx.font = f(12,800); if (ctx.measureText(s.hours||'').width > colW - 28) warnings.push([i, 'Stop ' + n + ': the hours are too long. Use a short form like 1:00–8:00.']);
+    ctx.font = f(12,800); if (ctx.measureText(s.hours||'').width > colW - 28) warnings.push([i, 'Stop ' + n + ': the hours are too long. Use a short form like 1:00–8:00 PM.']);
     if (!s.hours || !s.hours.trim()) warnings.push([i, 'Stop ' + n + ' needs its hours.']);
+    else if (!hoursOk(s.hours)) warnings.push([i, 'Stop ' + n + ': the hours need a check. Use a form like 1:00–8:00 PM.']);
   });
 
   // map + step pills
@@ -580,6 +668,7 @@ function drawSheet(ctx, d){
   candycane(ctx, cx2, fy+6, 34);
   if (total > fw - 20) warnings.push(['banner', 'The red banner is too long. Shorten its sentence or the prize turn-in time.']);
   if (!pill) warnings.push(['turnin', 'Add the prize turn-in time for the red banner.']);
+  else if (!hoursOk(pill)) warnings.push(['turnin', 'The prize turn-in time needs a check. Use a form like 2:00–5:30 PM.']);
   if (!msg.trim()) warnings.push(['banner', 'The red banner sentence is empty.']);
   ctx.restore();
   return warnings;
@@ -587,6 +676,7 @@ function drawSheet(ctx, d){
 
 /* ---------- page wiring ---------- */
 const canvas = document.getElementById('sheet');
+let lastWarnings = [];
 const PREVIEW_SCALE = 2;
 function render(){
   canvas.width = W*PREVIEW_SCALE; canvas.height = H*PREVIEW_SCALE;
@@ -600,8 +690,9 @@ function render(){
   document.querySelectorAll('[data-warn]').forEach(el => { el.textContent=''; el.classList.add('hidden'); });
   warnings.forEach(([i,t])=>{ document.querySelectorAll(`[data-warn="${i}"]`).forEach(el=>{ el.textContent = (el.textContent ? el.textContent + ' ' : '') + t; el.classList.remove('hidden'); }); });
   const cm = document.getElementById('checkmsg');
-  if (warnings.length){ cm.textContent = 'Fix the ' + warnings.length + ' item' + (warnings.length>1?'s':'') + ' marked in red above before printing.'; cm.style.color = '#8A1C1C'; }
+  if (warnings.length){ cm.textContent = 'Fix the ' + warnings.length + ' item' + (warnings.length>1?'s':'') + ' marked in red before printing.'; cm.style.color = '#8A1C1C'; }
   else { cm.textContent = 'Everything fits. Ready to print.'; cm.style.color = '#2F7A1A'; }
+  lastWarnings = warnings; renderChecklist();
   if (!zoomEl.classList.contains('hidden')) renderZoom();
   persist();
   return warnings;
@@ -630,22 +721,25 @@ function buildForm(){
   const host = document.getElementById('stops'); host.innerHTML = '';
   const mv = document.getElementById('movebtns'); mv.innerHTML = '';
   data.stops.forEach((s,i)=>{
-    const n = i+1; const div = document.createElement('div'); div.className = 'stop' + (n===10 ? ' gold' : '');
+    const n = i+1; const div = document.createElement('div'); div.className = 'stop' + (n===10 ? ' gold' : ''); div.dataset.steps = n;
     const opts = Object.entries(ICON_NAMES).map(([k,v])=>`<option value="${k}"${k===s.icon?' selected':''}>${v}</option>`).join('');
     div.innerHTML = `<div class="head"><span class="num" aria-hidden="true">${n}</span><span class="title">Stop ${n}${n===10?' – prize table':''}</span></div>
       <div class="row">
         <label class="full" for="name${i}">Name of the stop<input type="text" id="name${i}" maxlength="40" autocomplete="off"></label>
-        <label for="hours${i}">Open hours<span class="hint">Like 1:00–8:00</span><input type="text" id="hours${i}" maxlength="20" autocomplete="off" placeholder="1:00–8:00"></label>
+        <label for="hours${i}">Open hours<span class="hint">Example: 1:00–8:00 PM</span><input type="text" id="hours${i}" maxlength="20" autocomplete="off" placeholder="1:00–8:00 PM"></label>
+        <div class="hnote hidden"></div>
         <label for="icon${i}">Little picture<span class="hint">Shown next to the hours</span><select id="icon${i}">${opts}</select></label>
       </div>
+      <p class="small gonly">This stop is outlined in <b style="color:#1F6FD1">blue</b> on the sheet.</p>
       <p class="warn hidden" data-warn="${i}" role="alert"></p>`;
     host.appendChild(div);
     const name = div.querySelector('#name'+i), hours = div.querySelector('#hours'+i), ic = div.querySelector('#icon'+i);
     name.value = s.name; hours.value = s.hours;
     name.addEventListener('input', ()=>{ s.name = name.value; render(); });
     hours.addEventListener('input', ()=>{ s.hours = hours.value.replace(/-/g,'–'); render(); });
+    bindHours(hours, div.querySelector('.hnote'));
     ic.addEventListener('change', ()=>{ s.icon = ic.value; render(); });
-    for (const el of [name, hours, ic]){ el.addEventListener('focus', ()=>{ focusKey = i; render(); }); el.addEventListener('blur', ()=>{ focusKey = null; render(); }); }
+    for (const el of [name, hours, ic]){ el.addEventListener('focus', ()=>{ focusKey = i; render(); }); el.addEventListener('blur', ()=>{ focusKey = stickyKey; render(); }); }
     const b = document.createElement('button'); b.type='button'; b.className='move'; b.textContent = 'Move stop ' + n + ' on map';
     b.addEventListener('click', ()=> startMove(i, b)); mv.appendChild(b);
   });
@@ -666,20 +760,26 @@ const WORD_FIELDS = [
 ];
 function buildWords(){
   const host = document.getElementById('words'); host.innerHTML = '';
-  let lastGroup = null;
+  let lastGroup = null, box = host;
   WORD_FIELDS.forEach(([field, key, group, label, hint], idx)=>{
-    if (group !== lastGroup){ const h = document.createElement('h3'); h.className = 'group'; h.textContent = group; host.appendChild(h); lastGroup = group; }
+    if (group !== lastGroup){
+      if (group !== 'Event day and times' && box === host){
+        host.insertAdjacentHTML('beforeend', '<p class="small gonly" style="margin-top:14px">The other sentences on the sheet are already written. Want to change them too?</p><details id="morewords"><summary>Yes, show me the other sentences</summary></details>');
+        box = document.getElementById('morewords');
+      }
+      const h = document.createElement('h3'); h.className = 'group'; h.textContent = group; box.appendChild(h); lastGroup = group; }
     const wrapEl = document.createElement('div'); wrapEl.style.marginTop = '10px';
     const id = 'w-' + field;
     wrapEl.innerHTML = `<label for="${id}">${label}<span class="hint">${hint}</span><input type="text" id="${id}" maxlength="${field==='banner'?120:80}" autocomplete="off"></label>`;
     const next = WORD_FIELDS[idx+1];
     if (!next || next[1] !== key){ const w = document.createElement('p'); w.className = 'warn hidden'; w.setAttribute('data-warn', key); w.setAttribute('role','alert'); wrapEl.appendChild(w); }
-    host.appendChild(wrapEl);
+    box.appendChild(wrapEl);
     const inp = wrapEl.querySelector('input');
     inp.value = field === 'eventLine' ? data.eventLine : data.texts[field];
     inp.addEventListener('input', ()=>{ let v = inp.value; if (field === 'turnIn' || field === 'eventHours') v = v.replace(/(\d)\s*-\s*(\d)/g,'$1–$2'); if (field === 'eventLine') data.eventLine = v; else data.texts[field] = v; render(); });
     inp.addEventListener('focus', ()=>{ focusKey = key === 'turnin' ? 'banner' : key; render(); });
-    inp.addEventListener('blur', ()=>{ focusKey = null; render(); });
+    inp.addEventListener('blur', ()=>{ focusKey = stickyKey; render(); });
+    if (field === 'eventHours' || field === 'turnIn'){ const hn = document.createElement('div'); hn.className = 'hnote hidden'; wrapEl.insertBefore(hn, wrapEl.querySelector('.warn')); bindHours(inp, hn); }
   });
 }
 document.getElementById('resetwords').addEventListener('click', ()=>{
@@ -764,15 +864,75 @@ document.getElementById('openbtn').addEventListener('click', ()=> document.getEl
 document.getElementById('openfile').addEventListener('change', (e)=>{
   const file = e.target.files && e.target.files[0]; if (!file) return;
   const r = new FileReader();
-  r.onload = ()=>{ try { data = sanitize(JSON.parse(r.result)); buildForm(); buildWords(); render(); alert('Your saved changes are open.'); } catch(err){ alert('That file could not be opened. Choose the file named like Grinch-Hunt-saved-changes.json.'); } };
+  r.onload = ()=>{ try { data = sanitize(JSON.parse(r.result)); buildForm(); buildWords(); render(); alert('Your saved copy is open.'); if (guided && step === 0) go(1); } catch(err){ alert('That file could not be opened. Choose the copy you saved, a file named like Grinch-Hunt-saved-changes.json.'); } };
   r.readAsText(file); e.target.value = '';
 });
 document.getElementById('reset').addEventListener('click', ()=>{
-  if (!confirm('Go back to the 2026 sheet? Your changes in this browser will be replaced.')) return;
-  data = clone(DEFAULTS); buildForm(); buildWords(); render();
+  if (!confirm('Erase your changes and go back to the original 2026 sheet? Save a copy first if you want them back.')) return;
+  data = clone(DEFAULTS); buildForm(); buildWords(); showStep();
 });
 
-buildForm(); buildWords(); render();
+/* ---------- hours note under a box + step-by-step flow ---------- */
+function bindHours(input, note){
+  const upd = ()=>{
+    const st = hoursState(input.value); note.textContent = '';
+    note.className = 'hnote' + ({bad:' warn', ok:' ok', suggest:' sug', empty:' hidden'})[st.k];
+    if (st.k === 'ok') note.textContent = '✓ That looks good.';
+    if (st.k === 'bad') note.textContent = st.msg;
+    if (st.k === 'suggest'){
+      note.append((st.guessed ? 'I guessed AM or PM. Is this right? ' : 'I read that as: '));
+      const b = document.createElement('b'); b.textContent = st.text; note.append(b);
+      const y = document.createElement('button'); y.type = 'button'; y.textContent = 'Yes, use that';
+      y.addEventListener('click', ()=>{ input.value = st.text; input.dispatchEvent(new Event('input')); });
+      note.append(y);
+    }
+  };
+  input.addEventListener('input', upd); upd();
+}
+const inRange = (spec, n)=>{ const [a,b] = String(spec).split('-').map(Number); return n >= a && n <= (b || a); };
+const PROG = {11:'Almost done: the words', 12:'Almost done: check the sheet', 13:'Last step: print and save'};
+function showStep(){
+  document.body.classList.toggle('guided', guided); document.body.classList.toggle('s-check', guided && step === 12);
+  document.querySelectorAll('[data-steps]').forEach(el=> el.classList.toggle('off', guided && !inRange(el.dataset.steps, step)));
+  document.getElementById('proglabel').textContent = step <= 10 ? 'Stop ' + step + ' of 10' : PROG[step];
+  document.getElementById('progbar').style.width = Math.round(step/13*100) + '%';
+  document.getElementById('next').textContent = ['','Next stop','Next stop','Next stop','Next stop','Next stop','Next stop','Next stop','Next stop','Next stop','Next: the words','Next: check the sheet','Next: print and save',''][step];
+  document.getElementById('next').classList.toggle('hidden', step === 13);
+  document.getElementById('modetoggle').textContent = guided ? 'Show all the boxes on one page' : 'Go back to one question at a time';
+  const more = document.getElementById('morewords'); if (more && !guided) more.open = true;
+  stickyKey = guided && step >= 1 && step <= 10 ? step - 1 : null; focusKey = stickyKey;
+  render();
+}
+function go(n){ if (moving >= 0) closeZoom(); step = n; showStep(); window.scrollTo(0, 0); }
+const WORD_IDS = {badge:'w-badgeBig', count:'w-badgeBig', event:'w-eventLine', when:'w-eventDay', step1:'w-step1', step2:'w-step2', step3:'w-step3', banner:'w-banner', turnin:'w-turnIn'};
+function renderChecklist(){
+  const cl = document.getElementById('checklist'); cl.innerHTML = '';
+  if (!lastWarnings.length){ cl.innerHTML = '<p class="ok">✓ Everything fits. Ready to print.</p>'; return; }
+  const h = document.createElement('p'); h.className = 'status'; h.style.color = '#8A1C1C';
+  h.textContent = lastWarnings.length + (lastWarnings.length > 1 ? ' things to fix:' : ' thing to fix:'); cl.append(h);
+  lastWarnings.forEach(([k,t], idx)=>{
+    const d = document.createElement('div'); d.className = 'fixrow';
+    const w = document.createElement('p'); w.className = 'warn'; w.textContent = t; d.append(w);
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.i = idx;
+    b.textContent = typeof k === 'number' ? 'Fix stop ' + (k+1) : 'Fix it on the words screen'; d.append(b); cl.append(d);
+  });
+}
+document.getElementById('checklist').addEventListener('click', e=>{
+  const b = e.target.closest('button[data-i]'); if (!b) return;
+  const [k,t] = lastWarnings[+b.dataset.i]; let id;
+  if (typeof k === 'number'){ go(k+1); id = (/hours/i.test(t) ? 'hours' : 'name') + k; }
+  else { go(11); document.getElementById('morewords').open = true; id = WORD_IDS[k] || 'w-eventDay'; }
+  const el = document.getElementById(id); if (el) el.focus();
+});
+document.getElementById('back').addEventListener('click', ()=> go(step-1));
+document.getElementById('next').addEventListener('click', ()=> go(step+1));
+document.getElementById('skip').addEventListener('click', ()=> go(11));
+document.getElementById('startstops').addEventListener('click', ()=> go(1));
+document.getElementById('startwords').addEventListener('click', ()=> go(11));
+document.getElementById('startopen').addEventListener('click', ()=> document.getElementById('openfile').click());
+document.getElementById('modetoggle').addEventListener('click', ()=>{ guided = !guided; go(guided ? 0 : step); });
+
+buildForm(); buildWords(); showStep();
 const fs = document.getElementById('fontstatus');
 const fontLoads = ['46px Chewy','46px ChewyLocal','900 15px Nunito','900 15px NunitoLocal','800 15px Nunito','800 15px NunitoLocal','700 15px Nunito','700 15px NunitoLocal']
   .map(s => document.fonts.load(s).catch(()=>[]));
