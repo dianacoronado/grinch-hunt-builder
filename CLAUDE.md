@@ -3,6 +3,12 @@
 Single-file web tool used by volunteers (many retired, not technical) to update the JingleFest
 Grinch Scavenger Hunt punch sheet and download a print-ready PDF. Owner: Diana. Users: town festival committee.
 
+## Sessions
+
+Several Claude sessions share this checkout. Read `docs/sessions.md` for which session does what, and keep your
+handoff note at `docs/handoff/<session>.md` current. After a `/clear`, start from that note and the roadmap rows
+(`docs/roadmap.md`) with your name on them. Only Implementation pushes; a push to `main` deploys the live site.
+
 ## How the code works
 
 - `src/template.html` holds everything: UI, canvas drawing of the 11 × 8.5 in sheet in 96-px design units
