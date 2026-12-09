@@ -270,18 +270,19 @@ function parseHours(raw){
   const a = t(parts[0]), b = t(parts[1]); if (!a || !b) return null;
   const to24 = (x, ap) => (x.h % 12) + (ap === 'p' ? 12 : 0), other = ap => ap === 'p' ? 'a' : 'p';
   let A, B, guessed = false;
+  const mins = (h, x) => h*60 + x.mi;   // compare minutes too, so 4:00–4:30 is not read backwards
   if (a.h >= 13 || b.h >= 13 || a.h === 0 || b.h === 0){            // 24-hour clock
     A = a.ap ? to24(a, a.ap) : a.h; B = b.ap ? to24(b, b.ap) : b.h;
-    if (!a.ap && a.h >= 1 && a.h <= 12 && b.h >= 13){ guessed = true; A = to24(a, 'p'); if (A >= B) A = a.h % 12; }
+    if (!a.ap && a.h >= 1 && a.h <= 12 && b.h >= 13){ guessed = true; A = to24(a, 'p'); if (mins(A,a) >= mins(B,b)) A = a.h % 12; }
     if (!b.ap && b.h >= 1 && b.h <= 12 && a.h >= 13){ guessed = true; B = to24(b, 'p'); }
   } else if (a.ap && b.ap){ A = to24(a, a.ap); B = to24(b, b.ap); }
-  else if (b.ap){ B = to24(b, b.ap); A = to24(a, b.ap); if (A >= B) A = to24(a, other(b.ap)); }
-  else if (a.ap){ A = to24(a, a.ap); B = to24(b, a.ap); if (B <= A) B = to24(b, 'p'); }
+  else if (b.ap){ B = to24(b, b.ap); A = to24(a, b.ap); if (mins(A,a) >= mins(B,b)) A = to24(a, other(b.ap)); }
+  else if (a.ap){ A = to24(a, a.ap); B = to24(b, a.ap); if (mins(B,b) <= mins(A,a)) B = to24(b, 'p'); }
   else {                                                              // no AM/PM at all: afternoon, unless that runs backwards
     guessed = true; A = to24(a, 'p'); B = to24(b, 'p');
-    if (B <= A){ const A2 = to24(a, 'a'); if (A2 >= 6 && A2 < B) A = A2; }   // "10-4" is 10 AM-4 PM, but "5-2" is not readable
+    if (mins(B,b) <= mins(A,a)){ const A2 = to24(a, 'a'); if (A2 >= 6 && mins(A2,a) < mins(B,b)) A = A2; }   // "10-4" is 10 AM-4 PM, but "5-2" is not readable
   }
-  if (B*60 + b.mi <= A*60 + a.mi) return {bad:true};
+  if ((B || 24)*60 + b.mi <= A*60 + a.mi) return {bad:true};   // closing at midnight (12 AM) counts as the end of the day
   const fmt = (h, mi) => ((h % 12) || 12) + ':' + String(mi).padStart(2,'0'), ap = h => h >= 12 ? 'PM' : 'AM';
   return {guessed, text: ap(A) === ap(B) ? fmt(A,a.mi) + '–' + fmt(B,b.mi) + ' ' + ap(B) : fmt(A,a.mi) + ' ' + ap(A) + '–' + fmt(B,b.mi) + ' ' + ap(B)};
 }
@@ -930,7 +931,7 @@ document.getElementById('skip').addEventListener('click', ()=> go(11));
 document.getElementById('startstops').addEventListener('click', ()=> go(1));
 document.getElementById('startwords').addEventListener('click', ()=> go(11));
 document.getElementById('startopen').addEventListener('click', ()=> document.getElementById('openfile').click());
-document.getElementById('modetoggle').addEventListener('click', ()=>{ guided = !guided; go(guided ? 0 : step); });
+document.getElementById('modetoggle').addEventListener('click', ()=>{ guided = !guided; go(step); });
 
 buildForm(); buildWords(); showStep();
 const fs = document.getElementById('fontstatus');

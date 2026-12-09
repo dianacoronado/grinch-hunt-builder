@@ -80,7 +80,8 @@ async def main() -> int:
             "noon-4": ("12:00–4:00 PM", False), "1-8": ("1:00–8:00 PM", True), "1 until 8": ("1:00–8:00 PM", True),
             "10-4": ("10:00 AM–4:00 PM", True), "11-2 pm": ("11:00 AM–2:00 PM", False),
             "9:30am-noon": ("9:30 AM–12:00 PM", False), "1:00–8:00 PM": ("1:00–8:00 PM", False),
-            "1pm-8": ("1:00–8:00 PM", False), "13-8": ("1:00–8:00 PM", True),
+            "1pm-8": ("1:00–8:00 PM", False), "4:00–4:30 PM": ("4:00–4:30 PM", False), "12:00-12:30": ("12:00–12:30 PM", True),
+            "10:00-10:45": ("10:00–10:45 PM", True), "11:00–11:30 AM": ("11:00–11:30 AM", False), "9 PM-midnight": ("9:00 PM–12:00 AM", False), "13-8": ("1:00–8:00 PM", True),
         }
         for raw, (text, guessed) in cases.items():
             r = await page.evaluate("s => parseHours(s)", raw)
