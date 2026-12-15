@@ -7,3 +7,4 @@ Only what is open.
 - Tests: `python tests/smoke_test.py` needs `pip install playwright` and `CHROME_PATH` set to Chrome on this PC.
 - Not done: #8 (skipped by design), roadmap #3 (Node 20 actions), keyboard focus move to the heading on each screen change.
 - **Roadmap #9 built and pushed (Dec 15)**: "I only need the print file" on the welcome screen and a "Get the print file" button in the header on every screen. Both go to the check screen if anything is red, else straight to the print step. Needs Diana's yes to push, given in this session.
+- **Roadmap #10-#13 built locally (Dec 15), NOT pushed**: pinned Back/Next bar; shorter phone header and sheet at 24% of screen height; picture grid (inside "Change the picture") replaces the drop-down; "See the sheet bigger" on laptops; progress "Step n of 13"; captions 16 px. Needs Diana's yes to push, given in this session.

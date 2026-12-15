@@ -46,7 +46,7 @@ button.big:hover{background:#9C1F21}
 button.move{font-size:16px;padding:6px 12px;min-height:44px}
 button.move.on{background:#3A86C8;border-color:#3A86C8;color:#fff}
 .btnrow{display:flex;flex-wrap:wrap;gap:10px}
-.small{font-size:15px;color:#3D4A44}
+.small{font-size:16px;color:#3D4A44}
 canvas#sheet{width:100%;height:auto;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.18);background:#fff}
 canvas#sheet.picking{cursor:crosshair;outline:4px solid #3A86C8}
 .banner{padding:10px 14px;border-radius:12px;background:#E7F0FA;border:2px solid #3A86C8;font-weight:800}
@@ -54,7 +54,8 @@ canvas#sheet.picking{cursor:crosshair;outline:4px solid #3A86C8}
 .hint{display:block;font-weight:600;font-size:15px;color:#4A5A52;margin-top:2px}
 .group{margin:18px 0 0;padding-top:12px;border-top:2px dashed var(--line);font-size:19px;font-weight:900}
 .group:first-of-type{border-top:0;padding-top:0;margin-top:8px}
-.pvbar{display:none;gap:8px;flex-wrap:wrap}
+.pvbar{display:flex;gap:8px;flex-wrap:wrap}
+#togglepv{display:none}
 .pvbar button{font-size:16px;padding:6px 12px;min-height:44px}
 #zoom{position:fixed;inset:0;z-index:50;background:rgba(20,30,25,.92);display:flex;flex-direction:column}
 #zoom.hidden{display:none}
@@ -69,13 +70,16 @@ canvas#sheet.picking{cursor:crosshair;outline:4px solid #3A86C8}
   .editor{max-width:none;width:100%;flex:none}
   .preview{order:-1;position:sticky;top:0;z-index:5;background:var(--cream);padding:8px 0 6px;width:100%;flex:none;border-bottom:2px solid var(--line)}
   .preview .small{display:none}
-  .pvbar{display:flex}
+  #togglepv{display:inline-block}
   body.s-check .preview{position:static;border-bottom:0}
   body.s-check canvas#sheet{max-height:none;width:100%}
   canvas#sheet{max-height:32vh;width:auto;max-width:100%;margin:0 auto;display:block}
   .preview.collapsed canvas#sheet{display:none}
-  header.top{padding:14px 14px}
-  header.top h1{font-size:28px}
+  header.top{padding:10px 14px}
+  #nav{padding:8px 12px}
+  body.guided canvas#sheet{max-height:24vh}
+  body.guided .pvbar{margin-bottom:0}
+  header.top h1{font-size:24px}
   button#printshortcut{min-height:44px;font-size:16px;padding:6px 14px}
   header.top p{font-size:16px}
 }
@@ -89,6 +93,11 @@ canvas#sheet.picking{cursor:crosshair;outline:4px solid #3A86C8}
 details summary{cursor:pointer;font-weight:900;font-size:19px}
 .status{font-weight:800}
 summary{min-height:48px;display:flex;align-items:center}
+details.picdet summary{font-weight:800;color:var(--green);text-decoration:underline}
+.picgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-top:6px}
+.picgrid button{padding:4px;min-height:64px;border-width:2px;display:flex;align-items:center;justify-content:center}
+.picgrid button.on{border-color:#1F6FD1;box-shadow:0 0 0 3px #1F6FD1;background:var(--pale)}
+.picgrid canvas{width:44px;height:44px}
 button.linkbtn{border:0;background:none;color:var(--green);text-decoration:underline;font-weight:800;padding:8px}
 button.linkbtn:hover{background:none;color:#1d5a12}
 button.choice{display:block;width:100%;text-align:left;min-height:68px;font-size:22px;padding:10px 20px;margin-top:12px}
@@ -97,6 +106,8 @@ button.choice small{display:block;font-weight:600;font-size:17px;color:#3D4A44}
 .bar{height:10px;background:#E3DCC8;border-radius:5px;margin:4px 0 0}
 .bar i{display:block;height:100%;background:var(--lime);border-radius:5px;width:0}
 .nav{display:flex;gap:12px}
+#nav{position:fixed;left:0;bottom:0;width:100%;max-width:688px;z-index:20;background:var(--cream);border-top:2px solid var(--line);padding:10px 12px 10px 24px}
+body.guided{padding-bottom:96px}
 .nav button{flex:1;min-height:64px;font-size:22px}
 .nav button.primary{background:var(--green);color:#fff}
 .hnote{margin-top:6px;font-weight:800;font-size:17px}
@@ -122,7 +133,8 @@ body.guided .pvbar button{font-size:16px;min-height:44px}
 <body>
 <header class="top">
 <div class="toprow"><h1>Grinch Scavenger Hunt – Map Builder</h1><button type="button" id="printshortcut">Get the print file</button></div>
-<p>Change the stop names and hours, check the sheet preview, then press the red button to get the file for the print shop.</p>
+<p class="aonly">Change the stop names and hours, check the sheet preview, then press the red button to get the file for the print shop.</p>
+<p class="gonly">One step at a time. Your changes show on the sheet.</p>
 </header>
 <div class="wrap">
 <main class="editor">
@@ -728,24 +740,32 @@ function buildForm(){
   const mv = document.getElementById('movebtns'); mv.innerHTML = '';
   data.stops.forEach((s,i)=>{
     const n = i+1; const div = document.createElement('div'); div.className = 'stop' + (n===10 ? ' gold' : ''); div.dataset.steps = n;
-    const opts = Object.entries(ICON_NAMES).map(([k,v])=>`<option value="${k}"${k===s.icon?' selected':''}>${v}</option>`).join('');
     div.innerHTML = `<div class="head"><span class="num" aria-hidden="true">${n}</span><span class="title">Stop ${n}${n===10?' – prize table':''}</span></div>
       <div class="row">
         <label class="full" for="name${i}">Name of the stop<input type="text" id="name${i}" maxlength="40" autocomplete="off"></label>
         <label for="hours${i}">Open hours<span class="hint">Example: 1–8 PM or 1:30–6:30 PM</span><input type="text" id="hours${i}" maxlength="20" autocomplete="off" placeholder="1–8 PM"></label>
         <div class="hnote hidden"></div>
-        <label for="icon${i}">Little picture<span class="hint">Shown next to the hours</span><select id="icon${i}">${opts}</select></label>
+        <div class="full">Little picture next to the hours
+          <details class="picdet"><summary>Change the picture (now: <span class="picnow"></span>)</summary><div class="picgrid" role="radiogroup" aria-label="Little picture"></div></details>
+        </div>
       </div>
       <p class="small gonly">This stop is outlined in <b style="color:#1F6FD1">blue</b> on the sheet.</p>
       <p class="warn hidden" data-warn="${i}" role="alert"></p>`;
     host.appendChild(div);
-    const name = div.querySelector('#name'+i), hours = div.querySelector('#hours'+i), ic = div.querySelector('#icon'+i);
+    const name = div.querySelector('#name'+i), hours = div.querySelector('#hours'+i), grid = div.querySelector('.picgrid'), now = div.querySelector('.picnow');
     name.value = s.name; hours.value = s.hours;
     name.addEventListener('input', ()=>{ s.name = name.value; render(); });
     hours.addEventListener('input', ()=>{ s.hours = hours.value.replace(/-/g,'–'); render(); });
     bindHours(hours, div.querySelector('.hnote'), true);
-    ic.addEventListener('change', ()=>{ s.icon = ic.value; render(); });
-    for (const el of [name, hours, ic]){ el.addEventListener('focus', ()=>{ focusKey = i; render(); }); el.addEventListener('blur', ()=>{ focusKey = stickyKey; render(); }); }
+    const pics = Object.entries(ICON_NAMES).map(([k,v])=>{
+      const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role','radio'); b.setAttribute('aria-label', v); b.title = v; b.dataset.icon = k;
+      const c = document.createElement('canvas'); c.width = 96; c.height = 96; c.setAttribute('aria-hidden','true');
+      const cx = c.getContext('2d'); cx.scale(2,2); icon(cx, k, 6, 6, 36, n===10 ? C.RED : C.GGD, 2.4); b.append(c); grid.append(b); return b;
+    });
+    const mark = ()=>{ now.textContent = ICON_NAMES[s.icon]; pics.forEach(b=>{ const on = b.dataset.icon === s.icon; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); }); };
+    pics.forEach(b=> b.addEventListener('click', ()=>{ s.icon = b.dataset.icon; mark(); render(); }));
+    mark();
+    for (const el of [name, hours, ...pics]){ el.addEventListener('focus', ()=>{ focusKey = i; render(); }); el.addEventListener('blur', ()=>{ focusKey = stickyKey; render(); }); }
     const b = document.createElement('button'); b.type='button'; b.className='move'; b.textContent = 'Move stop ' + n + ' on map';
     b.addEventListener('click', ()=> startMove(i, b)); mv.appendChild(b);
   });
@@ -896,11 +916,11 @@ function bindHours(input, note, short){
   input.addEventListener('input', upd); upd();
 }
 const inRange = (spec, n)=>{ const [a,b] = String(spec).split('-').map(Number); return n >= a && n <= (b || a); };
-const PROG = {11:'Almost done: the words', 12:'Almost done: check the sheet', 13:'Last step: print and save'};
+const PROG = {11:'the words', 12:'check the sheet', 13:'print and save'};
 function showStep(){
   document.body.classList.toggle('guided', guided); document.body.classList.toggle('s-check', guided && step === 12);
   document.querySelectorAll('[data-steps]').forEach(el=> el.classList.toggle('off', guided && !inRange(el.dataset.steps, step)));
-  document.getElementById('proglabel').textContent = step <= 10 ? 'Stop ' + step + ' of 10' : PROG[step];
+  document.getElementById('proglabel').textContent = 'Step ' + step + ' of 13' + (step <= 10 ? '' : ': ' + PROG[step]);
   document.getElementById('progbar').style.width = Math.round(step/13*100) + '%';
   document.getElementById('next').textContent = ['','Next stop','Next stop','Next stop','Next stop','Next stop','Next stop','Next stop','Next stop','Next stop','Next: the words','Next: check the sheet','Next: print and save',''][step];
   document.getElementById('next').classList.toggle('hidden', step === 13);

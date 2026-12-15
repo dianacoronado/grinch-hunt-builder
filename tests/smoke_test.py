@@ -113,7 +113,7 @@ async def main() -> int:
         check(await g.is_visible("#name0") and not await g.is_visible("#name1"), "stop 1 only on the first stop screen")
         check(await g.evaluate("focusKey") == 0, "stop screen outlines its stop on the sheet")
         await g.click("#next")
-        check(await g.is_visible("#name1") and "Stop 2 of 10" in await g.inner_text("#proglabel"), "Next goes to stop 2")
+        check(await g.is_visible("#name1") and "Step 2 of 13" in await g.inner_text("#proglabel"), "Next goes to stop 2")
         await g.fill("#hours1", "1-6")
         check("I guessed" in await g.inner_text(".stop:nth-child(2) .hnote"), "'1-6' asks 'I guessed...'")
         check(await g.input_value("#hours1") == "1-6", "text is not changed silently")
@@ -141,6 +141,17 @@ async def main() -> int:
         check("Stop 1" in await g.inner_text("#checklist"), "header print button shows the check first when something is wrong")
         await g.evaluate("data.stops[0].name = 'A'; go(1)")
         check(await g.is_visible("#printshortcut"), "print button is in the header on a stop screen")
+
+        # roadmap #10-#13
+        await g.evaluate("go(2)")
+        nb = await g.evaluate("(() => { const r = document.getElementById('next').getBoundingClientRect(); return [r.bottom, innerHeight]; })()")
+        check(nb[0] <= nb[1] and nb[0] > nb[1] - 100, f"Back/Next bar is pinned at the bottom of the screen {nb}")
+        await g.click(".stop:nth-child(2) summary:has(.picnow)")
+        await g.click(".stop:nth-child(2) .picgrid button[data-icon='camera']")
+        check(await g.evaluate("data.stops[1].icon") == "camera", "picture grid changes the stop's picture")
+        check(await g.evaluate("document.querySelector('.stop:nth-child(2) .picgrid button.on').dataset.icon") == "camera", "current picture is ringed")
+        check(await g.is_visible("#zoomopen"), "See the sheet bigger is also on laptops")
+        check("Step" in await g.inner_text("#proglabel") and "of 13" in await g.inner_text("#proglabel"), "progress counts all 13 steps")
 
         # 9. preview beside the form at 1024 px
         tab = await browser.new_page(viewport={"width": 1024, "height": 768})
