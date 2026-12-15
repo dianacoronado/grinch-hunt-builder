@@ -132,6 +132,16 @@ async def main() -> int:
         check("Everything fits" in await g.inner_text("#checklist"), "check screen is clear once fixed")
         check(not gerrs, "no script errors (guided)" + (f": {gerrs}" if gerrs else ""))
 
+        # print shortcuts (roadmap #9)
+        await g.evaluate("go(0)")
+        await g.click("#startprint")
+        check(await g.is_visible("#download"), "welcome 'I only need the print file' goes to the print step when everything fits")
+        await g.evaluate("data.stops[0].name = ''; render(); go(3)")
+        await g.click("#printshortcut")
+        check("Stop 1" in await g.inner_text("#checklist"), "header print button shows the check first when something is wrong")
+        await g.evaluate("data.stops[0].name = 'A'; go(1)")
+        check(await g.is_visible("#printshortcut"), "print button is in the header on a stop screen")
+
         # 9. preview beside the form at 1024 px
         tab = await browser.new_page(viewport={"width": 1024, "height": 768})
         await tab.goto(PAGE)

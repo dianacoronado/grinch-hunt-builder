@@ -14,6 +14,9 @@
 body{margin:0;background:var(--cream);color:var(--ink);font:18px/1.45 Nunito,NunitoLocal,system-ui,sans-serif}
 header.top{background:var(--green);color:#fff;padding:18px 24px}
 header.top h1{margin:0;font:400 40px/1.05 Chewy,ChewyLocal,cursive;letter-spacing:1px}
+header.top .toprow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+button#printshortcut{background:var(--red);border-color:#fff;color:#fff;min-height:48px;font-size:19px}
+button#printshortcut:hover{background:#9C1F21}
 header.top p{margin:6px 0 0;font-size:18px;font-weight:700;max-width:70ch}
 .wrap{display:flex;flex-wrap:wrap;gap:24px;padding:20px 24px 60px;align-items:flex-start}
 .editor{flex:1 1 420px;min-width:0;max-width:640px;display:flex;flex-direction:column;gap:18px}
@@ -73,6 +76,7 @@ canvas#sheet.picking{cursor:crosshair;outline:4px solid #3A86C8}
   .preview.collapsed canvas#sheet{display:none}
   header.top{padding:14px 14px}
   header.top h1{font-size:28px}
+  button#printshortcut{min-height:44px;font-size:16px;padding:6px 14px}
   header.top p{font-size:16px}
 }
 @media (max-width:520px){
@@ -117,7 +121,7 @@ body.guided .pvbar button{font-size:16px;min-height:44px}
 </head>
 <body>
 <header class="top">
-<h1>Grinch Scavenger Hunt – Map Builder</h1>
+<div class="toprow"><h1>Grinch Scavenger Hunt – Map Builder</h1><button type="button" id="printshortcut">Get the print file</button></div>
 <p>Change the stop names and hours, check the sheet preview, then press the red button to get the file for the print shop.</p>
 </header>
 <div class="wrap">
@@ -128,6 +132,7 @@ body.guided .pvbar button{font-size:16px;min-height:44px}
 <p>We’ll go one step at a time. Nothing is printed until you ask for the print file, and you can always press Back.</p>
 <button type="button" class="choice" id="startstops">Start with the stops<small>Names and hours of the 10 places</small></button>
 <button type="button" class="choice" id="startwords">Only change the day or prize time<small>Skip the stops</small></button>
+<button type="button" class="choice" id="startprint">I only need the print file<small>Check the sheet, then get the file for the print shop</small></button>
 <button type="button" class="choice" id="startopen">Open a copy I saved before<small>A file saved on this computer</small></button>
 </section>
 
@@ -930,6 +935,13 @@ document.getElementById('next').addEventListener('click', ()=> go(step+1));
 document.getElementById('skip').addEventListener('click', ()=> go(11));
 document.getElementById('startstops').addEventListener('click', ()=> go(1));
 document.getElementById('startwords').addEventListener('click', ()=> go(11));
+// the fit check shows first when something is wrong; the PDF button still asks before exporting with red items
+function toPrint(){
+  if (!guided){ document.getElementById('dlh').scrollIntoView(); return; }
+  go(lastWarnings.length ? 12 : 13);
+}
+document.getElementById('startprint').addEventListener('click', toPrint);
+document.getElementById('printshortcut').addEventListener('click', toPrint);
 document.getElementById('startopen').addEventListener('click', ()=> document.getElementById('openfile').click());
 document.getElementById('modetoggle').addEventListener('click', ()=>{ guided = !guided; go(step); });
 
